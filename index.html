@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>除法思維探險家：從分裝到心算</title>
+  <title>便利商店小幫手</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -226,8 +226,11 @@
   <div id="app-shell">
     <!-- ==================== 1. 頂部 HUD 狀態列 (52px) ==================== -->
     <header id="hud-bar" class="bg-white border-b-2 border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
-      <!-- 左側：模式標籤 & 關卡進度 -->
+      <!-- 左側：封面鈕、模式標籤 & 關卡進度 -->
       <div class="flex items-center gap-2">
+        <button onclick="openCoverPage()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-[#3D3226] font-black text-sm sm:text-base shadow-sm active:scale-95 transition" title="回到封面頁">
+          🏪 封面
+        </button>
         <button onclick="openSettingsModal()" id="hud-mode-badge" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-black text-sm sm:text-base shadow-sm active:scale-95 transition">
           教師教學 5×5
         </button>
@@ -381,7 +384,7 @@
           <!-- 魔法棒一鍵加速按鈕（親手裝滿第 1 箱後出現） -->
           <button id="s1-magic-btn" onclick="autoCompleteStage1()" class="hidden w-full py-2 px-3 rounded-2xl bg-[#F6E08C] hover:bg-[#EED16E] active:scale-95 border-2 border-[#5A4632] text-[#3D3226] font-black text-base sm:text-lg shadow-md flex items-center justify-center gap-1.5 shrink-0 animate-pop">
             <span>⚡</span>
-            <span>自動打包剩下物品</span>
+            <span>自動打包 1 箱</span>
           </button>
         </div>
 
@@ -406,7 +409,7 @@
             <span id="s2-remain-badge" class="px-3 py-0.5 rounded-xl bg-red-50 border border-red-200 font-black c-red text-xl tabular-nums">6</span>
             <!-- 魔法棒一鍵加速（完成第 1 輪後出現） -->
             <button id="s2-magic-btn" onclick="autoCompleteStage2()" class="hidden mt-0.5 px-2.5 py-1 rounded-xl bg-[#F6E08C] hover:bg-[#EED16E] active:scale-95 border-2 border-[#5A4632] text-[#3D3226] font-black text-xs sm:text-sm shadow animate-pop">
-              ⚡ 自動發牌
+              ⚡ 自動發 1 輪
             </button>
           </div>
           <div id="s2-item-pool" class="flex-1 h-full flex flex-wrap items-center justify-center content-center gap-2 overflow-y-auto">
@@ -500,10 +503,119 @@
   <!-- ==================== 浮動拖曳跟隨層 ==================== -->
   <div id="drag-proxy" class="hidden fixed pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 scale-125 drop-shadow-xl"></div>
 
+  <!-- ==================== 單元主題封面頁（點擊後才進入遊戲） ==================== -->
+  <div id="cover-page" class="fixed inset-0 z-50 bg-[#FBF6EC] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-[#FFFDF8] rounded-3xl max-w-4xl w-full p-5 sm:p-8 shadow-2xl border-4 border-[#5A4632] flex flex-col justify-between gap-4 sm:gap-5 animate-pop">
+      <!-- 頂部商店遮雨棚裝飾條 -->
+      <div class="w-full h-4 rounded-full overflow-hidden flex border-2 border-[#5A4632]">
+        <div class="flex-1 bg-[#E05A47]"></div>
+        <div class="flex-1 bg-[#FFFDF8]"></div>
+        <div class="flex-1 bg-[#E05A47]"></div>
+        <div class="flex-1 bg-[#FFFDF8]"></div>
+        <div class="flex-1 bg-[#E05A47]"></div>
+        <div class="flex-1 bg-[#FFFDF8]"></div>
+        <div class="flex-1 bg-[#E05A47]"></div>
+        <div class="flex-1 bg-[#FFFDF8]"></div>
+      </div>
+
+      <!-- 主標題與單元主題介紹區 -->
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-100 border-2 border-amber-400 text-amber-900 font-black text-sm sm:text-base">
+          <span>🏪 數學單元互動教學</span>
+          <span>•</span>
+          <span>除法的意義與應用</span>
+        </div>
+        <div class="flex items-center justify-center gap-3 sm:gap-4 pt-1">
+          <div data-art="box" data-w="54"></div>
+          <h1 class="text-3xl sm:text-5xl font-black text-[#3D3226] tracking-wider">便利商店小幫手</h1>
+          <div data-art="plate" data-w="58"></div>
+        </div>
+        <p class="text-base sm:text-lg font-bold text-[#8A7A66] max-w-2xl mx-auto">
+          歡迎來到便利商店！一起幫忙把商品「每幾個裝一箱」或「平分到盤子上」，從動手分分看學會除法與乘法的小秘密！
+        </p>
+      </div>
+
+      <!-- 教師單元概念導覽三卡片 -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4 bg-[#FAF6EE] p-3 sm:p-4 rounded-2xl border-2 border-[#E7DCC8]">
+        <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-[#E7DCC8] flex flex-col items-center text-center gap-1">
+          <div class="flex items-center gap-1">
+            <div data-art="apple" data-w="30"></div>
+            <div data-art="box" data-w="34"></div>
+          </div>
+          <div class="font-black text-sm sm:text-base text-[#3D3226]">包含除（分裝）</div>
+          <div class="text-xs font-bold text-[#8A7A66]">每幾個裝一箱，可裝幾箱？</div>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-[#E7DCC8] flex flex-col items-center text-center gap-1">
+          <div class="flex items-center gap-1">
+            <div data-art="cookie" data-w="30"></div>
+            <div data-art="plate" data-w="36"></div>
+          </div>
+          <div class="font-black text-sm sm:text-base text-[#3D3226]">等分除（平分）</div>
+          <div class="text-xs font-bold text-[#8A7A66]">平分給幾盤，每盤有幾個？</div>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-[#E7DCC8] flex flex-col items-center text-center gap-1">
+          <div class="flex items-center gap-1">
+            <div data-art="bolt" data-w="30"></div>
+            <div data-art="star" data-w="30"></div>
+          </div>
+          <div class="font-black text-sm sm:text-base text-[#3D3226]">乘除互逆心算</div>
+          <div class="text-xs font-bold text-[#8A7A66]">用九九乘法快速找出答案！</div>
+        </div>
+      </div>
+
+      <!-- 模式與關卡選擇區 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
+        <!-- 左側：選擇模式 -->
+        <div class="md:col-span-5 bg-[#FAF6EE] rounded-2xl p-3.5 border-2 border-[#E7DCC8] flex flex-col justify-between gap-2">
+          <div class="text-sm font-black text-[#5A4632]">1. 選擇學習模式</div>
+          <div class="flex flex-col gap-2 flex-1 justify-center">
+            <button id="cover-mode-teach" onclick="selectCoverMode('teach')" class="py-2.5 px-3.5 rounded-xl border-2 font-black text-base text-left flex items-center justify-between transition">
+              <span>👩‍🏫 教師教學（5×5）</span>
+              <span class="text-xs px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800">基礎 4 題</span>
+            </button>
+            <button id="cover-mode-challenge" onclick="selectCoverMode('challenge')" class="py-2.5 px-3.5 rounded-xl border-2 font-black text-base text-left flex items-center justify-between transition">
+              <span>🚀 自我挑戰（10×10）</span>
+              <span class="text-xs px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900">進階 6 題</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側：選擇起始關卡 -->
+        <div class="md:col-span-7 bg-[#FAF6EE] rounded-2xl p-3.5 border-2 border-[#E7DCC8] flex flex-col justify-between gap-2">
+          <div class="text-sm font-black text-[#5A4632]">2. 選擇挑戰關卡</div>
+          <div class="grid grid-cols-2 gap-2 flex-1">
+            <button id="cover-stage-1" onclick="selectCoverStage(1)" class="py-2 px-3 rounded-xl border-2 font-black text-left transition flex flex-col justify-center">
+              <div class="text-sm sm:text-base">關卡 1｜分裝概念</div>
+              <div class="text-xs font-bold opacity-75">每幾個裝一箱</div>
+            </button>
+            <button id="cover-stage-2" onclick="selectCoverStage(2)" class="py-2 px-3 rounded-xl border-2 font-black text-left transition flex flex-col justify-center">
+              <div class="text-sm sm:text-base">關卡 2｜平分概念</div>
+              <div class="text-xs font-bold opacity-75">平分給幾盤</div>
+            </button>
+            <button id="cover-stage-3" onclick="selectCoverStage(3)" class="py-2 px-3 rounded-xl border-2 font-black text-left transition flex flex-col justify-center">
+              <div class="text-sm sm:text-base">關卡 3｜極速解碼</div>
+              <div class="text-xs font-bold opacity-75">乘除互逆心算</div>
+            </button>
+            <button id="cover-stage-4" onclick="selectCoverStage(4)" class="py-2 px-3 rounded-xl border-2 font-black text-left transition flex flex-col justify-center">
+              <div class="text-sm sm:text-base">關卡 4｜生活任務</div>
+              <div class="text-xs font-bold opacity-75">綜合題型大挑戰</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 進入遊戲主按鈕 -->
+      <button onclick="enterGameFromCover()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-[#28A745] hover:bg-[#218838] active:scale-98 border-2 border-[#5A4632] text-white font-black text-xl sm:text-2xl shadow-lg transition flex items-center justify-center gap-2">
+        <span>進入遊戲</span>
+        <span>▶</span>
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== 首次進入三格純圖示引導卡 ==================== -->
   <div id="intro-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border-4 border-blue-500 text-center animate-pop">
-      <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-6">除法思維探險家</h2>
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-6">便利商店小幫手</h2>
       <div class="grid grid-cols-3 gap-3 sm:gap-5 mb-7">
         <div class="bg-blue-50 rounded-2xl p-4 border-2 border-blue-200 flex flex-col items-center gap-2">
           <div data-art="box" data-w="56"></div>
@@ -613,11 +725,22 @@
   <div id="sticker-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-amber-400 space-y-4 animate-pop">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 class="text-2xl font-black text-slate-800">我的獎勵貼紙簿</h3>
+        <div class="flex items-center gap-2">
+          <h3 class="text-2xl font-black text-slate-800">我的獎勵貼紙簿</h3>
+          <span class="text-xs sm:text-sm font-bold text-slate-500">（游標移到或點選貼紙查看能力）</span>
+        </div>
         <button onclick="closeModal('sticker-modal')" class="w-10 h-10 rounded-xl bg-slate-100 font-black text-lg">✕</button>
       </div>
       <div id="sticker-grid" class="grid grid-cols-3 gap-3 sm:gap-4">
         <!-- JS 渲染 6 張獎勵貼紙 -->
+      </div>
+      <!-- 具體能力說明展示列（滑鼠懸停或點擊貼紙即時更新） -->
+      <div id="sticker-ability-panel" class="rounded-2xl p-4 bg-amber-50/90 border-2 border-amber-300 flex items-center gap-3.5 min-h-[78px] transition-all">
+        <div id="sticker-ability-icon" class="w-12 h-12 shrink-0 flex items-center justify-center"></div>
+        <div class="flex-1 text-left">
+          <div id="sticker-ability-title" class="font-black text-base sm:text-lg text-amber-950">把滑鼠移到貼紙上，看看自己學會了什麼超能力！</div>
+          <div id="sticker-ability-desc" class="font-bold text-sm sm:text-base text-slate-700 mt-0.5">每收集一張貼紙，就代表你掌握了一項新的除法本領喔！</div>
+        </div>
       </div>
     </div>
   </div>
@@ -685,12 +808,48 @@
     const STORAGE_KEY = 'div_explorer_ipad_v5';
 
     const STICKER_DEFS = [
-      { id: 's1', icon: 'box', name: '分裝小高手' },
-      { id: 's2', icon: 'plate', name: '公平小天使' },
-      { id: 's3', icon: 'bolt', name: '閃電計算機' },
-      { id: 's4', icon: 'star', name: '連擊神射手' },
-      { id: 's5', icon: 'target', name: '零提示神射手' },
-      { id: 's6', icon: 'crown', name: '全能探險王' }
+      {
+        id: 's1',
+        icon: 'box',
+        name: '分裝小高手',
+        condition: '完成關卡 1',
+        ability: '我學會了「每幾個裝一箱」，能算出可以裝成幾箱！'
+      },
+      {
+        id: 's2',
+        icon: 'plate',
+        name: '公平小天使',
+        condition: '完成關卡 2',
+        ability: '我學會了「平分到盤子上」，能算出每一盤有幾個！'
+      },
+      {
+        id: 's3',
+        icon: 'bolt',
+        name: '閃電計算機',
+        condition: '完成關卡 3',
+        ability: '我學會了「用十十乘法想除法」，不用畫圖也能心算！'
+      },
+      {
+        id: 's4',
+        icon: 'star',
+        name: '連擊神射手',
+        condition: '連續答對 3 題',
+        ability: '我能連續穩定算對除法題目，計算越來越熟練了！'
+      },
+      {
+        id: 's5',
+        icon: 'target',
+        name: '零提示神射手',
+        condition: '關卡 3 不看提示答對',
+        ability: '我能靠自己獨立思考，不看提示就能找出答案！'
+      },
+      {
+        id: 's6',
+        icon: 'crown',
+        name: '全能探險王',
+        condition: '完成關卡 4',
+        ability: '我能分辨題目是在「裝箱」還是「平分」，並解決生活中的除法問題！'
+      }
     ];
 
     const ITEM_THEMES = [
@@ -764,6 +923,7 @@ const ART = {
       s1InCurrentBox: 0,
       s1BoxesDone: 0,
       s1AutoTimer: null,
+      s1AutoBusy: false,
 
       // 關卡 2 狀態
       s2Remain: 0,
@@ -771,6 +931,7 @@ const ART = {
       s2TurnLocked: [],
       s2RoundsDone: 0,
       s2AutoTimer: null,
+      s2AutoBusy: false,
 
       // 關卡 3 不重複洗牌題庫
       s3Pool: [],
@@ -788,8 +949,11 @@ const ART = {
       s4TurnLocked: [],
       s4RoundsDone: 0,
       s4AutoTimer: null,
+      s4AutoBusy: false,
 
-      // 首次操作手勢提示
+      // 封面頁選擇狀態與首次操作手勢提示
+      coverSelectedStage: 1,
+      gameEntered: false,
       ghostDismissed: false,
 
       // 本機持久化資料
@@ -859,30 +1023,82 @@ const ART = {
       initArt();
       loadLocalData();
       buildKeypad();
+      updateCoverUI();
       updateSettingsUI();
       updateStickerBadge();
 
-      if (!state.saved.introSeen) {
-        document.getElementById('intro-modal').classList.remove('hidden');
-      }
-
-      state.globalTimer = setInterval(() => {
-        state.totalSeconds++;
-        const m = String(Math.floor(state.totalSeconds / 60)).padStart(2, '0');
-        const s = String(state.totalSeconds % 60).padStart(2, '0');
-        document.getElementById('hud-timer').textContent = `${m}:${s}`;
-      }, 1000);
-
-      document.addEventListener('pointerdown', () => {
+      document.addEventListener('pointerdown', (e) => {
+        if (!state.gameEntered) return;
+        if (e.target && e.target.closest('#cover-page')) return;
         if (!state.ghostDismissed) {
           state.ghostDismissed = true;
           document.getElementById('s1-ghost-hand').classList.add('hidden');
           document.getElementById('s2-ghost-hand').classList.add('hidden');
         }
       }, { passive: true });
-
-      startStage(1);
     });
+
+    function startGlobalTimerIfNeeded() {
+      if (state.globalTimer) return;
+      state.globalTimer = setInterval(() => {
+        if (!state.gameEntered) return;
+        state.totalSeconds++;
+        const m = String(Math.floor(state.totalSeconds / 60)).padStart(2, '0');
+        const s = String(state.totalSeconds % 60).padStart(2, '0');
+        document.getElementById('hud-timer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function selectCoverMode(newMode) {
+      state.mode = newMode;
+      state.qTotalPerStage = newMode === 'teach' ? 4 : 6;
+      updateCoverUI();
+      updateSettingsUI();
+    }
+
+    function selectCoverStage(stageNum) {
+      state.coverSelectedStage = stageNum;
+      updateCoverUI();
+    }
+
+    function updateCoverUI() {
+      const mTeach = document.getElementById('cover-mode-teach');
+      const mChal = document.getElementById('cover-mode-challenge');
+      if (mTeach && mChal) {
+        if (state.mode === 'teach') {
+          mTeach.className = 'py-2.5 px-3.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-black text-base text-left flex items-center justify-between shadow-sm transition';
+          mChal.className = 'py-2.5 px-3.5 rounded-xl border-2 border-[#E7DCC8] bg-white text-[#5A4632] font-black text-base text-left flex items-center justify-between transition';
+        } else {
+          mChal.className = 'py-2.5 px-3.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-black text-base text-left flex items-center justify-between shadow-sm transition';
+          mTeach.className = 'py-2.5 px-3.5 rounded-xl border-2 border-[#E7DCC8] bg-white text-[#5A4632] font-black text-base text-left flex items-center justify-between transition';
+        }
+      }
+      [1, 2, 3, 4].forEach(st => {
+        const btn = document.getElementById(`cover-stage-${st}`);
+        if (!btn) return;
+        if (state.coverSelectedStage === st) {
+          btn.className = 'py-2 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 font-black text-left shadow-sm transition flex flex-col justify-center';
+        } else {
+          btn.className = 'py-2 px-3 rounded-xl border-2 border-[#E7DCC8] bg-white text-[#3D3226] font-black text-left transition flex flex-col justify-center';
+        }
+      });
+    }
+
+    function enterGameFromCover() {
+      playTone('pack');
+      state.gameEntered = true;
+      document.getElementById('cover-page').classList.add('hidden');
+      startGlobalTimerIfNeeded();
+      startStage(state.coverSelectedStage);
+    }
+
+    function openCoverPage() {
+      clearAllStageTimers();
+      state.gameEntered = false;
+      state.coverSelectedStage = state.stage;
+      updateCoverUI();
+      document.getElementById('cover-page').classList.remove('hidden');
+    }
 
     function loadLocalData() {
       try {
@@ -999,6 +1215,9 @@ const ART = {
       clearInterval(state.s1AutoTimer);
       clearInterval(state.s2AutoTimer);
       clearInterval(state.s4AutoTimer);
+      state.s1AutoBusy = false;
+      state.s2AutoBusy = false;
+      state.s4AutoBusy = false;
     }
 
     function startStage(stageNum) {
@@ -1288,6 +1507,7 @@ const ART = {
       document.getElementById('s1-box-capacity').textContent = state.divisor;
       document.getElementById('s1-active-box-wrapper').classList.remove('hidden');
       document.getElementById('s1-all-packed-banner').classList.add('hidden');
+      setMagicBtnLocked('s1-magic-btn', false);
       document.getElementById('s1-magic-btn').classList.add('hidden');
       document.getElementById('s1-box-counter').textContent = '0 箱';
 
@@ -1303,11 +1523,24 @@ const ART = {
       renderStage1GiantBox();
     }
 
+    function setMagicBtnLocked(btnId, locked) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = locked;
+      if (locked) {
+        btn.classList.add('opacity-50', 'pointer-events-none');
+      } else {
+        btn.classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+
     function renderStage1Pool() {
       const pool = document.getElementById('s1-item-pool');
       document.getElementById('s1-remain-badge').textContent = state.s1Remain;
       const itemSize = state.dividend > 25 ? 32 : 42;
-      renderFiveFramePool(pool, state.s1Remain, itemSize, () => packOneIntoStage1Box());
+      renderFiveFramePool(pool, state.s1Remain, itemSize, () => {
+        if (!state.s1AutoBusy) packOneIntoStage1Box(false);
+      });
     }
 
     function renderStage1GiantBox() {
@@ -1315,7 +1548,7 @@ const ART = {
       container.innerHTML = createGiantOpenBoxHTML('s1-box', state.divisor, state.s1InCurrentBox);
     }
 
-    function packOneIntoStage1Box(isAuto = false) {
+    function packOneIntoStage1Box(isAuto = false, onBoxSealed = null) {
       if (state.s1Remain <= 0 || state.readyForKeypad) return;
       playTone('pop');
       state.s1Remain--;
@@ -1324,7 +1557,7 @@ const ART = {
       renderStage1GiantBox();
 
       if (state.s1InCurrentBox === state.divisor) {
-        const delay = isAuto ? 90 : 280;
+        const delay = isAuto ? 320 : 280;
         setTimeout(() => {
           playTone('pack');
           state.s1BoxesDone++;
@@ -1337,13 +1570,15 @@ const ART = {
           }
           shelf.appendChild(createSealedBoxCardElement(state.s1BoxesDone, state.divisor));
 
-          // 裝滿第 1 箱後，若還有剩餘物品則亮起魔法棒一鍵加速按鈕
-          if (state.s1BoxesDone >= 1 && state.s1Remain > 0 && !isAuto) {
+          // 裝滿第 1 箱後，只要還有剩餘物品就持續顯示「自動打包 1 箱」按鈕
+          if (state.s1BoxesDone >= 1 && state.s1Remain > 0) {
             document.getElementById('s1-magic-btn').classList.remove('hidden');
           }
 
           if (state.s1Remain === 0) {
             clearInterval(state.s1AutoTimer);
+            state.s1AutoBusy = false;
+            setMagicBtnLocked('s1-magic-btn', false);
             document.getElementById('s1-magic-btn').classList.add('hidden');
             document.getElementById('s1-active-box-wrapper').classList.add('hidden');
             document.getElementById('s1-all-packed-banner').classList.remove('hidden');
@@ -1351,20 +1586,39 @@ const ART = {
           } else {
             renderStage1GiantBox();
           }
+          if (onBoxSealed) onBoxSealed();
         }, delay);
       }
     }
 
     function autoCompleteStage1() {
-      document.getElementById('s1-magic-btn').classList.add('hidden');
+      if (state.s1AutoBusy || state.s1Remain <= 0 || state.readyForKeypad) return;
+      state.s1AutoBusy = true;
+      setMagicBtnLocked('s1-magic-btn', true);
       clearInterval(state.s1AutoTimer);
-      state.s1AutoTimer = setInterval(() => {
-        if (state.s1Remain <= 0) {
+
+      let needed = state.divisor - state.s1InCurrentBox;
+      if (needed <= 0) needed = state.divisor;
+      needed = Math.min(needed, state.s1Remain);
+
+      let placed = 0;
+      const stepOnce = () => {
+        if (placed >= needed || state.s1Remain <= 0) {
           clearInterval(state.s1AutoTimer);
           return;
         }
-        packOneIntoStage1Box(true);
-      }, 145);
+        placed++;
+        const isLastItemOfBox = (placed === needed);
+        packOneIntoStage1Box(true, isLastItemOfBox ? () => {
+          state.s1AutoBusy = false;
+          setMagicBtnLocked('s1-magic-btn', false);
+        } : null);
+      };
+
+      stepOnce();
+      if (placed < needed) {
+        state.s1AutoTimer = setInterval(stepOnce, 240);
+      }
     }
 
     /* ===================================================================
@@ -1384,6 +1638,7 @@ const ART = {
       state.s2TurnLocked = new Array(state.divisor).fill(false);
       state.s2RoundsDone = 0;
 
+      setMagicBtnLocked('s2-magic-btn', false);
       document.getElementById('s2-magic-btn').classList.add('hidden');
 
       if (!state.ghostDismissed && state.qIndex === 0) {
@@ -1416,11 +1671,12 @@ const ART = {
           btn.className = 'p-0.5 rounded-xl bg-white border border-red-200 cursor-grab active:cursor-grabbing';
           btn.innerHTML = renderThemeItemSVG(itemSize);
           bindInteractiveItem(btn, (dropZone) => {
+            if (state.s2AutoBusy) return;
             if (dropZone && dropZone.dataset.plateIdx !== undefined) {
-              placeIntoStage2Plate(Number(dropZone.dataset.plateIdx));
+              placeIntoStage2Plate(Number(dropZone.dataset.plateIdx), false);
             } else {
               const nextIdx = state.s2TurnLocked.findIndex(locked => !locked);
-              if (nextIdx !== -1) placeIntoStage2Plate(nextIdx);
+              if (nextIdx !== -1) placeIntoStage2Plate(nextIdx, false);
             }
           });
           groupBox.appendChild(btn);
@@ -1435,12 +1691,13 @@ const ART = {
       const doneAll = (state.s2Remain === 0);
 
       const plateW = count <= 3 ? 215 : count === 4 ? 185 : 155;
-      const plateH = count <= 3 ? 180 : count === 4 ? 165 : 150;
+      const plateH = count <= 3 ? 186 : count === 4 ? 172 : 158;
 
       let html = '';
       for (let p = 0; p < count; p++) {
         const isLocked = !doneAll && state.s2TurnLocked[p];
         const isFirstFocus = doneAll && p === 0;
+        const isDimmedOther = doneAll && p > 0;
         const itemsInPlate = state.s2Plates[p];
 
         let itemsHtml = '';
@@ -1451,24 +1708,26 @@ const ART = {
           itemsHtml += `<div class="w-8 h-8 rounded-full border-2 border-dashed border-blue-400 bg-blue-50/70"></div>`;
         }
 
+        const cardStateClass = isFirstFocus
+          ? 'border-4 border-emerald-500 bg-emerald-50/85 ring-4 ring-emerald-300 scale-[1.08] z-10 shadow-lg'
+          : isDimmedOther
+            ? 'border-2 border-dashed border-slate-300 bg-slate-100/70 opacity-35 scale-95'
+            : isLocked
+              ? 'border-4 border-slate-200 bg-slate-100 opacity-55'
+              : 'border-4 border-blue-400 bg-blue-50/30 cursor-pointer';
+
+        const plateInnerBorder = isFirstFocus
+          ? 'border-emerald-400'
+          : isDimmedOther
+            ? 'border-slate-200'
+            : 'border-blue-200';
+
         html += `
           <div data-drop-zone="plate" data-plate-idx="${p}"
-            onclick="placeIntoStage2Plate(${p})"
+            onclick="if(!state.s2AutoBusy) placeIntoStage2Plate(${p}, false)"
             style="width: ${plateW}px; height: ${plateH}px;"
-            class="relative rounded-3xl border-4 ${
-              isFirstFocus
-                ? 'border-emerald-500 bg-emerald-50/60 ring-4 ring-emerald-300'
-                : isLocked
-                  ? 'border-slate-200 bg-slate-100 opacity-55'
-                  : 'border-blue-400 bg-blue-50/30 cursor-pointer'
-            } flex flex-col items-center justify-between p-2 transition-all">
-            <div class="w-full flex items-center justify-between">
-              <span class="text-xs font-black text-slate-500">第 ${p + 1} 盤</span>
-              <span class="px-2 py-0.5 rounded-lg font-black text-sm ${isFirstFocus ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">
-                ${itemsInPlate} 個
-              </span>
-            </div>
-            <div class="flex-1 w-full rounded-full bg-white border-2 border-blue-200 flex flex-wrap items-center justify-center content-center gap-1 p-1.5 shadow-inner">
+            class="relative rounded-3xl ${cardStateClass} flex items-center justify-center p-2.5 transition-all">
+            <div class="w-full h-full rounded-full bg-white border-2 ${plateInnerBorder} flex flex-wrap items-center justify-center content-center gap-1.5 p-2 shadow-inner min-h-0">
               ${itemsHtml}
             </div>
           </div>`;
@@ -1492,8 +1751,8 @@ const ART = {
         state.s2TurnLocked.fill(false);
         state.s2RoundsDone++;
         playTone('pack');
-        // 完成第 1 輪後，若還有剩餘物品則亮起自動發牌魔法棒
-        if (state.s2RoundsDone >= 1 && state.s2Remain > 0 && !isAuto) {
+        // 完成第 1 輪後，只要還有剩餘物品就持續顯示「自動發 1 輪」按鈕
+        if (state.s2RoundsDone >= 1 && state.s2Remain > 0) {
           document.getElementById('s2-magic-btn').classList.remove('hidden');
         }
       }
@@ -1503,22 +1762,44 @@ const ART = {
 
       if (state.s2Remain === 0) {
         clearInterval(state.s2AutoTimer);
+        state.s2AutoBusy = false;
+        setMagicBtnLocked('s2-magic-btn', false);
         document.getElementById('s2-magic-btn').classList.add('hidden');
         setKeypadReady(true);
       }
     }
 
     function autoCompleteStage2() {
-      document.getElementById('s2-magic-btn').classList.add('hidden');
+      if (state.s2AutoBusy || state.s2Remain <= 0 || state.readyForKeypad) return;
+      state.s2AutoBusy = true;
+      setMagicBtnLocked('s2-magic-btn', true);
       clearInterval(state.s2AutoTimer);
-      state.s2AutoTimer = setInterval(() => {
-        if (state.s2Remain <= 0) {
+
+      const remainingIndices = state.s2TurnLocked
+        .map((locked, idx) => (locked ? -1 : idx))
+        .filter(idx => idx !== -1);
+
+      let step = 0;
+      const dealOne = () => {
+        if (step >= remainingIndices.length || state.s2Remain <= 0) {
           clearInterval(state.s2AutoTimer);
+          state.s2AutoBusy = false;
+          setMagicBtnLocked('s2-magic-btn', false);
           return;
         }
-        const nextIdx = state.s2TurnLocked.findIndex(locked => !locked);
-        if (nextIdx !== -1) placeIntoStage2Plate(nextIdx, true);
-      }, 110);
+        const targetIdx = remainingIndices[step++];
+        placeIntoStage2Plate(targetIdx, true);
+        if (step >= remainingIndices.length || state.s2Remain <= 0) {
+          clearInterval(state.s2AutoTimer);
+          state.s2AutoBusy = false;
+          setMagicBtnLocked('s2-magic-btn', false);
+        }
+      };
+
+      dealOne();
+      if (step < remainingIndices.length && state.s2Remain > 0) {
+        state.s2AutoTimer = setInterval(dealOne, 240);
+      }
     }
 
     /* ===================================================================
@@ -1677,9 +1958,8 @@ const ART = {
           let plates = '';
           for (let p = 1; p <= state.divisor; p++) {
             plates += `
-              <div class="w-28 h-24 rounded-3xl bg-blue-50 border-3 border-blue-400 flex flex-col items-center justify-center gap-1 p-2">
-                <span class="text-xs font-black text-blue-800">第 ${p} 盤</span>
-                <div class="w-16 h-10 rounded-full bg-white border-2 border-dashed border-blue-300 flex items-center justify-center font-black c-green text-lg">?</div>
+              <div class="w-28 h-24 rounded-3xl bg-blue-50 border-3 border-blue-400 flex items-center justify-center p-2">
+                <div class="w-20 h-14 rounded-full bg-white border-2 border-dashed border-blue-300 flex items-center justify-center font-black c-green text-xl">?</div>
               </div>`;
           }
           bodyEl.innerHTML = `<div class="flex flex-wrap justify-center gap-3">${plates}</div>`;
@@ -1695,6 +1975,7 @@ const ART = {
       state.s4Plates = new Array(state.divisor).fill(0);
       state.s4TurnLocked = new Array(state.divisor).fill(false);
       state.s4RoundsDone = 0;
+      state.s4AutoBusy = false;
 
       if (state.s4Type === 'contain') {
         bodyEl.innerHTML = `
@@ -1709,7 +1990,7 @@ const ART = {
                 全部裝箱完成！
               </div>
               <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden w-full py-1.5 rounded-xl bg-[#F6E08C] hover:bg-[#EED16E] border-2 border-[#5A4632] text-[#3D3226] font-black text-sm shadow animate-pop">
-                ⚡ 自動打包剩下物品
+                ⚡ 自動打包 1 箱
               </button>
             </div>
             <div class="col-span-4 bg-slate-50 rounded-2xl border-2 border-slate-300 p-2 flex flex-col overflow-hidden">
@@ -1728,7 +2009,7 @@ const ART = {
               <div class="flex flex-col items-center shrink-0">
                 <span id="s4-remain-badge" class="px-2.5 py-0.5 rounded-lg bg-white border border-red-200 font-black c-red text-base">${state.s4Remain}</span>
                 <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden mt-1 px-2 py-0.5 rounded-lg bg-[#F6E08C] hover:bg-[#EED16E] border-2 border-[#5A4632] text-[#3D3226] font-black text-xs shadow animate-pop">
-                  ⚡ 自動發牌
+                  ⚡ 自動發 1 輪
                 </button>
               </div>
               <div id="s4-item-pool" class="flex-1 h-full flex flex-wrap items-center justify-center content-center gap-1.5 overflow-y-auto"></div>
@@ -1744,11 +2025,13 @@ const ART = {
       const boxEl = document.getElementById('s4-giant-box');
       if (!pool || !boxEl) return;
 
-      renderFiveFramePool(pool, state.s4Remain, 30, () => stepStage4Contain(false));
+      renderFiveFramePool(pool, state.s4Remain, 30, () => {
+        if (!state.s4AutoBusy) stepStage4Contain(false);
+      });
       boxEl.innerHTML = createGiantOpenBoxHTML('s4-box', state.divisor, state.s4InCurrentBox);
     }
 
-    function stepStage4Contain(isAuto = false) {
+    function stepStage4Contain(isAuto = false, onBoxSealed = null) {
       if (state.s4Remain <= 0) return;
       playTone('pop');
       state.s4Remain--;
@@ -1756,7 +2039,7 @@ const ART = {
       renderStage4Level3Contain();
 
       if (state.s4InCurrentBox === state.divisor) {
-        const delay = isAuto ? 80 : 240;
+        const delay = isAuto ? 320 : 240;
         setTimeout(() => {
           playTone('pack');
           state.s4BoxesDone++;
@@ -1772,14 +2055,16 @@ const ART = {
             shelf.appendChild(createSealedBoxCardElement(state.s4BoxesDone, state.divisor));
           }
 
-          // 必須手動裝滿第 1 箱後，才解鎖魔法棒加速按鈕
-          if (state.s4BoxesDone >= 1 && state.s4Remain > 0 && !isAuto) {
+          // 必須手動裝滿第 1 箱後，只要還有剩餘物品就持續顯示「自動打包 1 箱」按鈕
+          if (state.s4BoxesDone >= 1 && state.s4Remain > 0) {
             const mBtn = document.getElementById('s4-magic-btn');
             if (mBtn) mBtn.classList.remove('hidden');
           }
 
           if (state.s4Remain === 0) {
             clearInterval(state.s4AutoTimer);
+            state.s4AutoBusy = false;
+            setMagicBtnLocked('s4-magic-btn', false);
             const mBtn = document.getElementById('s4-magic-btn');
             const wrap = document.getElementById('s4-giant-box-wrap');
             const done = document.getElementById('s4-packed-done');
@@ -1789,6 +2074,7 @@ const ART = {
           } else {
             renderStage4Level3Contain();
           }
+          if (onBoxSealed) onBoxSealed();
         }, delay);
       }
     }
@@ -1814,6 +2100,7 @@ const ART = {
             btn.className = 'p-0.5 cursor-grab active:cursor-grabbing';
             btn.innerHTML = renderThemeItemSVG(28);
             bindInteractiveItem(btn, (dropZone) => {
+              if (state.s4AutoBusy) return;
               const idx = (dropZone && dropZone.dataset.plateIdx !== undefined)
                 ? Number(dropZone.dataset.plateIdx)
                 : state.s4TurnLocked.findIndex(v => !v);
@@ -1827,13 +2114,14 @@ const ART = {
 
       const count = state.divisor;
       const doneAll = (state.s4Remain === 0);
-      const plateW = count <= 3 ? 175 : count === 4 ? 150 : 130;
-      const plateH = 122;
+      const plateW = count <= 3 ? 178 : count === 4 ? 152 : 132;
+      const plateH = doneAll ? 132 : 122;
 
       let html = '';
       for (let p = 0; p < count; p++) {
         const isLocked = !doneAll && state.s4TurnLocked[p];
         const isFirstFocus = doneAll && p === 0;
+        const isDimmedOther = doneAll && p > 0;
         const itemsInPlate = state.s4Plates[p];
         let itemsHtml = '';
         for (let k = 0; k < itemsInPlate; k++) {
@@ -1843,18 +2131,19 @@ const ART = {
           itemsHtml += `<div class="w-6 h-6 rounded-full border-2 border-dashed border-blue-400 bg-blue-50"></div>`;
         }
 
+        const cardStateClass = isFirstFocus
+          ? 'border-4 border-emerald-500 bg-emerald-50 ring-4 ring-emerald-300 scale-[1.08] z-10 shadow-md'
+          : isDimmedOther
+            ? 'border-2 border-dashed border-slate-300 bg-slate-100/70 opacity-35 scale-95'
+            : isLocked
+              ? 'border-2 border-slate-200 bg-slate-100 opacity-55'
+              : 'border-2 border-blue-400 bg-white cursor-pointer';
+
         html += `
-          <div data-drop-zone="s4-plate" data-plate-idx="${p}" onclick="stepStage4Partitive(${p}, false)"
+          <div data-drop-zone="s4-plate" data-plate-idx="${p}" onclick="if(!state.s4AutoBusy) stepStage4Partitive(${p}, false)"
             style="width: ${plateW}px; height: ${plateH}px;"
-            class="rounded-2xl border-3 ${
-              isFirstFocus ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300' :
-              isLocked ? 'border-slate-200 bg-slate-100 opacity-55' : 'border-blue-400 bg-white cursor-pointer'
-            } flex flex-col items-center justify-between p-1.5">
-            <div class="w-full flex justify-between text-xs font-black">
-              <span class="text-slate-500">第${p + 1}盤</span>
-              <span class="${isFirstFocus ? 'c-green' : 'text-slate-700'}">${itemsInPlate}個</span>
-            </div>
-            <div class="flex-1 w-full rounded-full bg-slate-50 border border-blue-200 flex flex-wrap items-center justify-center content-center gap-0.5 p-1">
+            class="rounded-2xl ${cardStateClass} flex items-center justify-center p-2 transition-all">
+            <div class="w-full h-full rounded-full bg-slate-50 border-2 ${isFirstFocus ? 'border-emerald-400' : isDimmedOther ? 'border-slate-200' : 'border-blue-200'} flex flex-wrap items-center justify-center content-center gap-1 p-1.5 min-h-0">
               ${itemsHtml}
             </div>
           </div>`;
@@ -1877,8 +2166,8 @@ const ART = {
         state.s4TurnLocked.fill(false);
         state.s4RoundsDone++;
         playTone('pack');
-        // 必須手動完成第 1 輪平分後，才解鎖自動發牌魔法棒
-        if (state.s4RoundsDone >= 1 && state.s4Remain > 0 && !isAuto) {
+        // 必須手動完成第 1 輪平分後，只要還有剩餘物品就持續顯示「自動發 1 輪」按鈕
+        if (state.s4RoundsDone >= 1 && state.s4Remain > 0) {
           const mBtn = document.getElementById('s4-magic-btn');
           if (mBtn) mBtn.classList.remove('hidden');
         }
@@ -1886,27 +2175,69 @@ const ART = {
       renderStage4Level3Partitive();
       if (state.s4Remain === 0) {
         clearInterval(state.s4AutoTimer);
+        state.s4AutoBusy = false;
+        setMagicBtnLocked('s4-magic-btn', false);
         const mBtn = document.getElementById('s4-magic-btn');
         if (mBtn) mBtn.classList.add('hidden');
       }
     }
 
     function autoDemoStage4() {
-      const btn = document.getElementById('s4-magic-btn');
-      if (btn) btn.classList.add('hidden');
+      if (state.s4AutoBusy || state.s4Remain <= 0) return;
+      state.s4AutoBusy = true;
+      setMagicBtnLocked('s4-magic-btn', true);
       clearInterval(state.s4AutoTimer);
-      state.s4AutoTimer = setInterval(() => {
-        if (state.s4Remain <= 0) {
-          clearInterval(state.s4AutoTimer);
-          return;
+
+      if (state.s4Type === 'contain') {
+        let needed = state.divisor - state.s4InCurrentBox;
+        if (needed <= 0) needed = state.divisor;
+        needed = Math.min(needed, state.s4Remain);
+
+        let placed = 0;
+        const stepOnce = () => {
+          if (placed >= needed || state.s4Remain <= 0) {
+            clearInterval(state.s4AutoTimer);
+            return;
+          }
+          placed++;
+          const isLastItemOfBox = (placed === needed);
+          stepStage4Contain(true, isLastItemOfBox ? () => {
+            state.s4AutoBusy = false;
+            setMagicBtnLocked('s4-magic-btn', false);
+          } : null);
+        };
+
+        stepOnce();
+        if (placed < needed) {
+          state.s4AutoTimer = setInterval(stepOnce, 240);
         }
-        if (state.s4Type === 'contain') {
-          stepStage4Contain(true);
-        } else {
-          const nextIdx = state.s4TurnLocked.findIndex(v => !v);
-          if (nextIdx !== -1) stepStage4Partitive(nextIdx, true);
+      } else {
+        const remainingIndices = state.s4TurnLocked
+          .map((locked, idx) => (locked ? -1 : idx))
+          .filter(idx => idx !== -1);
+
+        let step = 0;
+        const dealOne = () => {
+          if (step >= remainingIndices.length || state.s4Remain <= 0) {
+            clearInterval(state.s4AutoTimer);
+            state.s4AutoBusy = false;
+            setMagicBtnLocked('s4-magic-btn', false);
+            return;
+          }
+          const targetIdx = remainingIndices[step++];
+          stepStage4Partitive(targetIdx, true);
+          if (step >= remainingIndices.length || state.s4Remain <= 0) {
+            clearInterval(state.s4AutoTimer);
+            state.s4AutoBusy = false;
+            setMagicBtnLocked('s4-magic-btn', false);
+          }
+        };
+
+        dealOne();
+        if (step < remainingIndices.length && state.s4Remain > 0) {
+          state.s4AutoTimer = setInterval(dealOne, 240);
         }
-      }, 115);
+      }
     }
 
     /* ===================================================================
@@ -2069,16 +2400,61 @@ const ART = {
       document.getElementById('hud-sticker-count').textContent = state.saved.stickers.length;
     }
 
+    let activeStickerPreviewId = null;
+
+    function previewStickerAbility(stickerId) {
+      activeStickerPreviewId = stickerId;
+      const st = STICKER_DEFS.find(item => item.id === stickerId);
+      if (!st) return;
+
+      const owned = state.saved.stickers.includes(st.id);
+      const panel = document.getElementById('sticker-ability-panel');
+      const iconEl = document.getElementById('sticker-ability-icon');
+      const titleEl = document.getElementById('sticker-ability-title');
+      const descEl = document.getElementById('sticker-ability-desc');
+
+      document.querySelectorAll('[data-sticker-card]').forEach(card => {
+        const isCurrent = card.dataset.stickerCard === stickerId;
+        if (isCurrent) {
+          card.classList.add('ring-4', 'ring-amber-400', 'scale-[1.03]');
+        } else {
+          card.classList.remove('ring-4', 'ring-amber-400', 'scale-[1.03]');
+        }
+      });
+
+      if (owned) {
+        panel.className = 'rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-400 flex items-center gap-3.5 min-h-[78px] transition-all';
+        iconEl.innerHTML = art(st.icon, 48);
+        titleEl.className = 'font-black text-base sm:text-lg text-emerald-950 flex items-center gap-2';
+        titleEl.innerHTML = `<span>${st.name}</span><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black">已學會</span>`;
+        descEl.className = 'font-black text-sm sm:text-base text-emerald-900 mt-0.5';
+        descEl.textContent = st.ability;
+      } else {
+        panel.className = 'rounded-2xl p-4 bg-slate-100 border-2 border-slate-300 flex items-center gap-3.5 min-h-[78px] transition-all';
+        iconEl.innerHTML = art('lock', 44);
+        titleEl.className = 'font-black text-base sm:text-lg text-slate-700 flex items-center gap-2';
+        titleEl.innerHTML = `<span>${st.name}</span><span class="text-xs px-2 py-0.5 rounded-full bg-slate-300 text-slate-800 font-black">尚未解鎖</span>`;
+        descEl.className = 'font-bold text-sm sm:text-base text-slate-600 mt-0.5';
+        descEl.textContent = `達成條件：${st.condition}，就能解鎖這項能力喔！`;
+      }
+    }
+
     function openStickerModal() {
       const grid = document.getElementById('sticker-grid');
       grid.innerHTML = STICKER_DEFS.map(st => {
         const owned = state.saved.stickers.includes(st.id);
         return `
-          <div class="rounded-2xl p-4 border-2 ${owned ? 'bg-amber-50 border-amber-400' : 'bg-slate-100 border-slate-200 opacity-45'} flex flex-col items-center gap-2">
+          <div data-sticker-card="${st.id}"
+            onmouseenter="previewStickerAbility('${st.id}')"
+            onclick="previewStickerAbility('${st.id}')"
+            class="cursor-pointer rounded-2xl p-4 border-2 ${owned ? 'bg-amber-50 border-amber-400' : 'bg-slate-100 border-slate-200 opacity-60'} flex flex-col items-center gap-2 transition-all">
             <div class="w-16 h-16 mx-auto">${owned ? art(st.icon, 64) : art('lock', 56)}</div>
             <div class="font-black text-base text-slate-800">${st.name}</div>
           </div>`;
       }).join('');
+
+      const firstOwned = STICKER_DEFS.find(st => state.saved.stickers.includes(st.id));
+      previewStickerAbility(firstOwned ? firstOwned.id : STICKER_DEFS[0].id);
       document.getElementById('sticker-modal').classList.remove('hidden');
     }
 
