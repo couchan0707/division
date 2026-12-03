@@ -210,6 +210,15 @@
     body #hud-mode-badge { background-color: #2B7DE9; }
     body .five-frame-row { background: #FDF7EA; border-color: #EBD9C2; }
     body .dragging-ghost { opacity: .9; }
+    body #s1-magic-btn, body #s2-magic-btn, body #s4-magic-btn {
+      background-color: #F6E08C !important;
+      background-image: none !important;
+      border: 2px solid #5A4632 !important;
+      color: #3D3226 !important;
+    }
+    body #s1-magic-btn:hover, body #s2-magic-btn:hover, body #s4-magic-btn:hover {
+      background-color: #EED16E !important;
+    }
   </style>
 </head>
 <body>
@@ -370,7 +379,7 @@
           </div>
 
           <!-- 魔法棒一鍵加速按鈕（親手裝滿第 1 箱後出現） -->
-          <button id="s1-magic-btn" onclick="autoCompleteStage1()" class="hidden w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-black text-base sm:text-lg shadow-md flex items-center justify-center gap-1.5 shrink-0 animate-pop">
+          <button id="s1-magic-btn" onclick="autoCompleteStage1()" class="hidden w-full py-2 px-3 rounded-2xl bg-[#F6E08C] hover:bg-[#EED16E] active:scale-95 border-2 border-[#5A4632] text-[#3D3226] font-black text-base sm:text-lg shadow-md flex items-center justify-center gap-1.5 shrink-0 animate-pop">
             <span>⚡</span>
             <span>自動打包剩下物品</span>
           </button>
@@ -396,7 +405,7 @@
             <span class="font-black text-base sm:text-lg c-red">全部物品</span>
             <span id="s2-remain-badge" class="px-3 py-0.5 rounded-xl bg-red-50 border border-red-200 font-black c-red text-xl tabular-nums">6</span>
             <!-- 魔法棒一鍵加速（完成第 1 輪後出現） -->
-            <button id="s2-magic-btn" onclick="autoCompleteStage2()" class="hidden mt-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow animate-pop">
+            <button id="s2-magic-btn" onclick="autoCompleteStage2()" class="hidden mt-0.5 px-2.5 py-1 rounded-xl bg-[#F6E08C] hover:bg-[#EED16E] active:scale-95 border-2 border-[#5A4632] text-[#3D3226] font-black text-xs sm:text-sm shadow animate-pop">
               ⚡ 自動發牌
             </button>
           </div>
@@ -1699,7 +1708,7 @@ const ART = {
               <div id="s4-packed-done" class="hidden flex-1 flex flex-col items-center justify-center font-black text-emerald-700 text-lg animate-pop">
                 全部裝箱完成！
               </div>
-              <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden w-full py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow animate-pop">
+              <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden w-full py-1.5 rounded-xl bg-[#F6E08C] hover:bg-[#EED16E] border-2 border-[#5A4632] text-[#3D3226] font-black text-sm shadow animate-pop">
                 ⚡ 自動打包剩下物品
               </button>
             </div>
@@ -1718,7 +1727,7 @@ const ART = {
             <div class="h-[34%] bg-red-50/40 rounded-2xl border-2 border-red-200 px-3 py-1.5 flex items-center justify-between gap-2">
               <div class="flex flex-col items-center shrink-0">
                 <span id="s4-remain-badge" class="px-2.5 py-0.5 rounded-lg bg-white border border-red-200 font-black c-red text-base">${state.s4Remain}</span>
-                <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden mt-1 px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-xs shadow animate-pop">
+                <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden mt-1 px-2 py-0.5 rounded-lg bg-[#F6E08C] hover:bg-[#EED16E] border-2 border-[#5A4632] text-[#3D3226] font-black text-xs shadow animate-pop">
                   ⚡ 自動發牌
                 </button>
               </div>
