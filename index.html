@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>除法思維探險家：從分裝到心算</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-red: #E05A47;    /* 被除數：暖珊瑚紅 */
+      --c-blue: #2B7DE9;   /* 除數：海洋藍 */
+      --c-green: #28A745;  /* 商：翡翠綠 */
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .c-red { color: var(--c-red); }
+    .c-blue { color: var(--c-blue); }
+    .c-green { color: var(--c-green); }
+
+    /* 四層 iPad 橫向全螢幕單屏免捲動結構 */
+    #app-shell {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 1. 頂部 HUD 列 */
+    #hud-bar {
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    /* 2. 算式與題目區 */
+    #equation-zone {
+      min-height: 16.5dvh;
+      max-height: 21.5dvh;
+      flex-shrink: 0;
+    }
+
+    /* 3. 中央操作舞台區 */
+    #workspace-zone {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* 4. 底部橫排 1~10 大數字鍵盤區 */
+    #keypad-zone {
+      min-height: 76px;
+      height: 14.5dvh;
+      max-height: 98px;
+      flex-shrink: 0;
+    }
+
+    /* 鍵盤作答就緒呼吸燈光圈 */
+    @keyframes keypadPulse {
+      0%, 100% {
+        border-color: #28A745;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25), 0 4px 12px rgba(40, 167, 69, 0.16);
+      }
+      50% {
+        border-color: #22C55E;
+        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0.42), 0 6px 18px rgba(40, 167, 69, 0.3);
+      }
+    }
+    .keypad-ready-glow {
+      animation: keypadPulse 1.4s infinite ease-in-out;
+      background-color: #F0FDF4 !important;
+    }
+
+    /* 磁吸拖曳目標高亮 */
+    .drop-target-hover {
+      transform: scale(1.03);
+      filter: drop-shadow(0 0 14px rgba(43, 125, 233, 0.6));
+    }
+
+    /* 果凍彈跳動畫 */
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      75% { transform: scale(1.07); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 溫和晃動（答錯無挫折提示） */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+    .animate-shake {
+      animation: gentleShake 0.42s ease-in-out;
+      border-color: #F59E0B !important;
+      background-color: #FEF3C7 !important;
+    }
+
+    /* 幽靈手勢拖曳引導動畫（首次碰觸螢幕即永久消失） */
+    @keyframes ghostDrag {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { transform: translate(0, 0) scale(0.95); opacity: 0.94; }
+      70% { transform: translate(115px, 35px) scale(0.95); opacity: 0.94; }
+      90% { transform: translate(115px, 35px) scale(1.05); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0; }
+    }
+    .ghost-hand-anim {
+      animation: ghostDrag 2.1s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    /* Combo 金色發光 */
+    .combo-gold-glow {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A) !important;
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+    }
+
+    /* 關鍵動作詞底線 */
+    .kw-underline {
+      border-bottom: 4px solid #D97706;
+      background-color: #FEF9C3;
+      padding: 0 6px;
+      border-radius: 4px;
+    }
+
+    /* 浮動分數標籤 */
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-42px) scale(1.1); opacity: 0; }
+    }
+    .score-float {
+      animation: floatUp 1.15s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* 5個一排（5-Frame）群組列樣式 */
+    .five-frame-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 12px;
+      background-color: rgba(254, 242, 242, 0.65);
+      border: 1.5px solid #FECACA;
+      width: 100%;
+    }
+
+    /* 乘法小幫手按鈕提醒閃爍 */
+    @keyframes helperPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(43, 125, 233, 0.4); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(43, 125, 233, 0); }
+    }
+    .helper-highlight {
+      animation: helperPulse 1.2s infinite ease-in-out;
+      background-color: #DBEAFE !important;
+      border-color: #2563EB !important;
+    }
+  </style>
+  <style id="warm-theme">
+    :root {
+      --wm-bg: #FBF6EC; --wm-paper: #FFFDF8; --wm-paper2: #F6EEDD;
+      --wm-line: #E7DCC8; --wm-ink: #3D3226; --wm-muted: #8A7A66;
+    }
+    html, body { background: var(--wm-bg) !important; color: var(--wm-ink) !important; }
+    body .bg-white { background-color: var(--wm-paper); }
+    body .bg-slate-50 { background-color: #FAF6EE; }
+    body .bg-slate-100 { background-color: var(--wm-paper2); }
+    body .bg-slate-200 { background-color: #EFE6D2; }
+    body .bg-slate-800 { background-color: #5A4632; }
+    body [class*="bg-slate-900/"] { background-color: rgba(61, 50, 38, .35); }
+    body [class*="border-slate-"] { border-color: var(--wm-line); }
+    body [class*="text-slate-"] { color: var(--wm-ink); }
+    body .text-slate-500, body .text-slate-600, body .text-slate-400 { color: var(--wm-muted); }
+    body .text-white { color: #fff; }
+    body [class*="shadow"] { box-shadow: 0 3px 0 rgba(61, 50, 38, .10); }
+    body .shadow-2xl { box-shadow: 0 14px 32px rgba(61, 50, 38, .18); }
+    body #hud-bar { background: var(--wm-paper); border-bottom-color: var(--wm-line); box-shadow: 0 2px 0 rgba(61,50,38,.05); }
+    body #hud-mode-badge { background-color: #2B7DE9; }
+    body .five-frame-row { background: #FDF7EA; border-color: #EBD9C2; }
+    body .dragging-ghost { opacity: .9; }
+  </style>
+</head>
+<body>
+
+  <div id="app-shell">
+    <!-- ==================== 1. 頂部 HUD 狀態列 (52px) ==================== -->
+    <header id="hud-bar" class="bg-white border-b-2 border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
+      <!-- 左側：模式標籤 & 關卡進度 -->
+      <div class="flex items-center gap-2">
+        <button onclick="openSettingsModal()" id="hud-mode-badge" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-black text-sm sm:text-base shadow-sm active:scale-95 transition">
+          教師教學 5×5
+        </button>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 font-black text-sm sm:text-base text-slate-800 flex items-center gap-1.5">
+          <span id="hud-stage-name">關卡 1｜分裝</span>
+          <span id="hud-stage-progress" class="text-slate-500">(1/4)</span>
+        </div>
+      </div>
+
+      <!-- 中央：積分與 Combo -->
+      <div class="flex items-center gap-2">
+        <div id="hud-score-box" class="px-3.5 py-1 rounded-xl bg-slate-100 border-2 border-slate-300 flex items-center gap-2 font-black text-base sm:text-lg transition-all">
+          <span data-art="star" data-w="22"></span>
+          <span id="hud-score" class="tabular-nums text-slate-900">0</span>
+          <span id="hud-combo-badge" class="hidden ml-1 px-2 py-0.5 rounded-lg bg-amber-500 text-white text-xs sm:text-sm font-black">
+            2 Combo!
+          </span>
+        </div>
+      </div>
+
+      <!-- 右側：正向計時 + 4顆大圖示功能鈕 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 font-bold text-sm text-slate-600 tabular-nums">
+          <span>⏱️</span>
+          <span id="hud-timer">00:00</span>
+        </div>
+
+        <!-- 乘法口訣抽屜 -->
+        <button id="hud-mult-btn" onclick="toggleMultDrawer()" class="w-11 h-11 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-400 flex items-center justify-center text-blue-700 font-black text-lg active:scale-95 transition" title="乘法口訣表">
+          <span data-art="times" data-w="22"></span>
+        </button>
+
+        <!-- 貼紙收集冊 -->
+        <button onclick="openStickerModal()" class="relative w-11 h-11 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-400 flex items-center justify-center text-lg active:scale-95 transition" title="貼紙簿">
+          <span data-art="star" data-w="22"></span>
+          <span id="hud-sticker-count" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center">0</span>
+        </button>
+
+        <!-- 排行榜 -->
+        <button onclick="openLeaderboardModal()" class="w-11 h-11 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-lg active:scale-95 transition" title="排行榜">
+          <span data-art="trophy" data-w="22"></span>
+        </button>
+
+        <!-- 設定（含模式、關卡直選與回合題數） -->
+        <button onclick="openSettingsModal()" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 flex items-center justify-center text-lg active:scale-95 transition" title="設定">
+          <span data-art="sliders" data-w="22"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 2. 頂部算式與題目區（無晃動小動物干擾） ==================== -->
+    <section id="equation-zone" class="px-3 sm:px-6 pt-2 pb-1 flex flex-col items-center justify-center">
+      <div id="equation-card-container" class="w-full max-w-6xl bg-white rounded-2xl border-2 border-slate-300 shadow-sm px-4 py-2 sm:py-2.5 flex flex-col items-center justify-center gap-2 relative">
+
+        <!-- 純淨置中題幹列（移除晃動小動物圖示，保留零干擾高對比文字） -->
+        <div id="prompt-row" class="w-full flex items-center justify-center gap-3">
+          <div class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-800 tracking-wide text-center">
+            <span id="prompt-text">共有 6 個，每 2 個裝一箱，可裝幾箱？</span>
+          </div>
+          <button id="btn-speak-prompt" onclick="speakPrompt()" class="hidden w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-base flex items-center justify-center shrink-0" title="朗讀">
+            🔊
+          </button>
+        </div>
+
+        <!-- 乘除互逆寬間距分離式算式列 -->
+        <div id="formula-row" class="w-full flex flex-wrap items-center justify-center gap-6 sm:gap-9">
+          <!-- 左側：獨立除法純白圓角卡片 -->
+          <div id="div-formula-card" class="bg-white border-2 border-slate-300 rounded-2xl px-6 sm:px-8 py-1.5 shadow-sm flex items-center gap-4 sm:gap-5 text-2xl sm:text-4xl font-black">
+            <span id="eq-dividend" class="c-red tabular-nums">6</span>
+            <span class="text-slate-700">÷</span>
+            <span id="eq-divisor" class="c-blue tabular-nums">2</span>
+            <span class="text-slate-700">=</span>
+            <span id="eq-quotient" class="c-green tabular-nums px-3.5 py-0.5 rounded-xl border-2 border-dashed border-emerald-500 bg-slate-50 min-w-[56px] text-center">?</span>
+          </div>
+
+          <!-- 中間高對比深炭灰轉換徽章 + 右側獨立乘法卡片（答對後顯示） -->
+          <div id="twin-formula-wrapper" class="hidden flex items-center gap-6 sm:gap-9 animate-pop">
+            <!-- 深炭灰圓形徽章（與綠色商徹底區隔） -->
+            <div class="w-11 h-11 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-md shrink-0" title="乘除互逆">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="9" x2="20" y2="9"/>
+                <polyline points="16 5 20 9 16 13"/>
+                <line x1="20" y1="15" x2="4" y2="15"/>
+                <polyline points="8 11 4 15 8 19"/>
+              </svg>
+            </div>
+
+            <!-- 右側：獨立乘法純白圓角卡片 -->
+            <div class="bg-white border-2 border-slate-300 rounded-2xl px-6 sm:px-8 py-1.5 shadow-sm flex items-center gap-4 sm:gap-5 text-2xl sm:text-4xl font-black">
+              <span id="twin-a" class="c-blue tabular-nums">2</span>
+              <span class="text-slate-700">×</span>
+              <span id="twin-b" class="c-green tabular-nums">3</span>
+              <span class="text-slate-700">=</span>
+              <span id="twin-c" class="c-red tabular-nums">6</span>
+            </div>
+          </div>
+
+          <!-- 答錯比大小視覺化診斷氣泡（無時間壓力引導） -->
+          <div id="diagnostic-bubble" class="hidden px-4 py-1.5 rounded-2xl bg-amber-50 border-2 border-amber-400 font-black text-base sm:text-lg text-amber-950 animate-pop">
+            <!-- JS 動態填入比大小算式提示 -->
+          </div>
+
+          <!-- 獨立置於最右側的「下一題 ➔」按鈕，不擠壓算式卡片 -->
+          <button id="btn-next-question" onclick="goNextQuestion()" class="hidden px-6 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-black text-lg sm:text-xl shadow-md transition shrink-0 animate-pop">
+            下一題 ➔
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 中央主要互動舞台區 ==================== -->
+    <main id="workspace-zone" class="px-3 sm:px-6 py-1.5 flex items-center justify-center relative">
+
+      <!-- >>>>>>>>>>>>>>>> 關卡 1：分裝概念（5-Frame 排列 + 巨型箱 + 無誤導編號之實體出貨架） <<<<<<<<<<<<<<<< -->
+      <div id="view-stage-1" class="w-full max-w-6xl h-full grid grid-cols-12 gap-3 sm:gap-4">
+        <!-- 左欄 (4格)：待裝箱物品池（5個一排群組化） -->
+        <div class="col-span-4 bg-white rounded-3xl border-2 border-red-200 p-2.5 flex flex-col justify-between relative shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between px-1 pb-1 shrink-0">
+            <span class="font-black text-base sm:text-lg c-red">全部物品</span>
+            <span id="s1-remain-badge" class="px-2.5 py-0.5 rounded-lg bg-red-50 border border-red-200 font-black c-red text-base sm:text-lg tabular-nums">6</span>
+          </div>
+          <div id="s1-item-pool" class="flex-1 flex flex-col justify-start gap-1.5 overflow-y-auto pr-0.5">
+            <!-- JS 動態生成 5 個一排（5-Frame）群組列 -->
+          </div>
+          <!-- 幽靈手勢引導（第 1 題首次操作前顯示） -->
+          <div id="s1-ghost-hand" class="hidden absolute top-1/3 left-1/2 z-20 ghost-hand-anim">
+            <svg width="56" height="56" viewBox="0 0 64 64">
+              <circle cx="24" cy="20" r="14" fill="rgba(43, 125, 233, 0.25)"/>
+              <path d="M26 18 C26 14 32 14 32 18 L32 30 L36 28 C40 27 43 30 43 34 L43 44 C43 51 37 56 30 56 L22 56 C16 56 12 51 12 45 L12 36 C12 32 17 31 19 35 L22 39 L22 18 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 中欄 (4格)：巨型敞開紙箱工作台 + 魔法棒加速按鈕 -->
+        <div id="s1-box-arena" class="col-span-4 bg-white rounded-3xl border-4 border-dashed border-blue-400 p-2.5 flex flex-col items-center justify-between relative shadow-sm transition-all">
+          <div id="s1-active-box-wrapper" class="w-full flex-1 flex flex-col items-center justify-center min-h-0">
+            <div class="mb-1 px-3.5 py-0.5 rounded-full bg-blue-600 text-white font-black text-sm sm:text-base shadow-sm shrink-0">
+              每箱裝 <span id="s1-box-capacity">2</span> 個
+            </div>
+            <div id="s1-giant-box" class="flex items-center justify-center">
+              <!-- JS 動態生成巨型敞開紙箱 SVG -->
+            </div>
+          </div>
+
+          <!-- 全部裝箱完成後的視覺完成標記 -->
+          <div id="s1-all-packed-banner" class="hidden w-full flex-1 flex flex-col items-center justify-center gap-2 animate-pop">
+            <div data-art="box" data-w="84"></div>
+            <div class="font-black text-xl sm:text-2xl text-emerald-700">全部裝箱完成！</div>
+          </div>
+
+          <!-- 魔法棒一鍵加速按鈕（親手裝滿第 1 箱後出現） -->
+          <button id="s1-magic-btn" onclick="autoCompleteStage1()" class="hidden w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-black text-base sm:text-lg shadow-md flex items-center justify-center gap-1.5 shrink-0 animate-pop">
+            <span>⚡</span>
+            <span>自動打包剩下物品</span>
+          </button>
+        </div>
+
+        <!-- 右欄 (4格)：自適應雙欄實體出貨架（箱身無單獨數字，改印封箱膠帶＋每箱數量標記） -->
+        <div class="col-span-4 bg-white rounded-3xl border-2 border-slate-300 p-2.5 flex flex-col justify-between shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 shrink-0">
+            <span class="font-black text-sm sm:text-base text-slate-700">實體出貨架</span>
+            <span id="s1-box-counter" class="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 font-black c-green text-base sm:text-lg tabular-nums">0 箱</span>
+          </div>
+          <div id="s1-shelf-grid" class="flex-1 grid grid-cols-1 gap-1.5 pt-2 content-start overflow-hidden">
+            <!-- JS 動態填入封箱立體 SVG 與算式，第 6 箱起自動切換 grid-cols-2 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- >>>>>>>>>>>>>>>> 關卡 2：平分概念（5-Frame 排列 + 大盤子 + 魔法棒） <<<<<<<<<<<<<<<< -->
+      <div id="view-stage-2" class="hidden w-full max-w-6xl h-full flex flex-col gap-2.5">
+        <!-- 上方：待平分物品列（5個一排橫向群組） -->
+        <div class="h-[36%] bg-white rounded-3xl border-2 border-red-200 px-3.5 py-2 flex items-center justify-between gap-3 relative shadow-sm">
+          <div class="flex flex-col items-center shrink-0 gap-1">
+            <span class="font-black text-base sm:text-lg c-red">全部物品</span>
+            <span id="s2-remain-badge" class="px-3 py-0.5 rounded-xl bg-red-50 border border-red-200 font-black c-red text-xl tabular-nums">6</span>
+            <!-- 魔法棒一鍵加速（完成第 1 輪後出現） -->
+            <button id="s2-magic-btn" onclick="autoCompleteStage2()" class="hidden mt-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow animate-pop">
+              ⚡ 自動發牌
+            </button>
+          </div>
+          <div id="s2-item-pool" class="flex-1 h-full flex flex-wrap items-center justify-center content-center gap-2 overflow-y-auto">
+            <!-- JS 動態生成 5-Frame 群組 -->
+          </div>
+          <!-- 幽靈手勢引導 -->
+          <div id="s2-ghost-hand" class="hidden absolute top-1/2 left-1/3 z-20 ghost-hand-anim">
+            <svg width="56" height="56" viewBox="0 0 64 64">
+              <circle cx="24" cy="20" r="14" fill="rgba(43, 125, 233, 0.25)"/>
+              <path d="M26 18 C26 14 32 14 32 18 L32 30 L36 28 C40 27 43 30 43 34 L43 44 C43 51 37 56 30 56 L22 56 C16 56 12 51 12 45 L12 36 C12 32 17 31 19 35 L22 39 L22 18 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 下方：大盤子平分區 -->
+        <div id="s2-plates-arena" class="flex-1 bg-white rounded-3xl border-2 border-blue-200 p-2.5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 overflow-hidden shadow-sm">
+          <!-- JS 動態生成大型陶瓷盤子 -->
+        </div>
+      </div>
+
+      <!-- >>>>>>>>>>>>>>>> 關卡 3：極速解碼器（純計算自動化 + 兩層鷹架） <<<<<<<<<<<<<<<< -->
+      <div id="view-stage-3" class="hidden w-full max-w-4xl h-full flex flex-col items-center justify-center gap-4">
+        <div id="s3-scaffold-1" class="hidden bg-white border-4 border-amber-400 rounded-3xl px-8 py-4 shadow-md animate-pop">
+          <div class="flex items-center gap-4 text-3xl sm:text-5xl font-black">
+            <span class="text-amber-600 text-xl sm:text-2xl">想乘法：</span>
+            <span id="s3-scaf-div" class="c-blue">2</span>
+            <span>×</span>
+            <span class="c-green px-4 py-1 rounded-xl border-2 border-dashed border-emerald-500 bg-slate-50">?</span>
+            <span>=</span>
+            <span id="s3-scaf-tot" class="c-red">8</span>
+          </div>
+        </div>
+
+        <div id="s3-scaffold-2" class="hidden bg-white border-2 border-blue-300 rounded-3xl p-4 shadow-sm max-w-3xl w-full animate-pop">
+          <div id="s3-scaf-visual" class="flex flex-wrap items-center justify-center gap-3">
+            <!-- JS 動態生成對應箱數視覺提示 -->
+          </div>
+        </div>
+
+        <button id="s3-hint-btn" onclick="triggerS3ManualHint()" class="px-5 py-2.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-300 font-black text-slate-600 text-base sm:text-lg shadow-sm transition">
+          💡 乘法提示
+        </button>
+      </div>
+
+      <!-- >>>>>>>>>>>>>>>> 關卡 4：生活任務大挑戰（靜態箱子/盤子辨識 -> 無時間壓力三階漸進圖像提示） <<<<<<<<<<<<<<<< -->
+      <div id="view-stage-4" class="hidden w-full max-w-6xl h-full flex flex-col items-center justify-center">
+        <!-- 階段 0：兩個巨大概念辨識按鈕（嚴格使用純淨無水果之靜態立體紙箱與盤子 SVG） -->
+        <div id="s4-choice-panel" class="w-full h-full grid grid-cols-2 gap-5 sm:gap-8 p-2">
+          <!-- 左：靜態立體紙箱（不含任何水果圖案） -->
+          <button id="s4-btn-contain" onclick="handleS4Choice('contain')" class="bg-white hover:bg-blue-50 active:scale-98 rounded-3xl border-4 border-slate-300 hover:border-blue-500 shadow-md flex flex-col items-center justify-center gap-4 p-4 transition">
+            <div data-art="box" data-w="120" class="flex justify-center"></div>
+            <span class="text-2xl sm:text-3xl font-black text-slate-800">裝進箱子（每箱 <span id="s4-btn-contain-num" class="c-blue">2</span> 個）</span>
+          </button>
+
+          <!-- 右：靜態陶瓷盤子（不含任何水果圖案） -->
+          <button id="s4-btn-partitive" onclick="handleS4Choice('partitive')" class="bg-white hover:bg-blue-50 active:scale-98 rounded-3xl border-4 border-slate-300 hover:border-blue-500 shadow-md flex flex-col items-center justify-center gap-4 p-4 transition">
+            <div data-art="plate" data-w="130" class="flex justify-center"></div>
+            <span class="text-2xl sm:text-3xl font-black text-slate-800">分到盤子（平分 <span id="s4-btn-partitive-num" class="c-blue">2</span> 盤）</span>
+          </button>
+        </div>
+
+        <!-- 階段 1~3：無時間壓力之三階漸進圖像互動工作台 -->
+        <div id="s4-scaffold-arena" class="hidden w-full h-full bg-white rounded-3xl border-2 border-blue-300 p-2.5 sm:p-3 flex flex-col justify-between shadow-sm animate-pop">
+          <!-- 上方提示條：顯示漸進式線索與手動提示鈕 -->
+          <div class="flex items-center justify-between gap-3 bg-slate-50 rounded-2xl px-4 py-1.5 border border-slate-200 shrink-0">
+            <div id="s4-clue-text" class="font-black text-base sm:text-xl text-slate-800">
+              <!-- JS 動態更新第 1 階、第 2 階、第 3 階線索 -->
+            </div>
+            <button id="s4-next-hint-btn" onclick="advanceS4Scaffold()" class="px-4 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 font-black text-amber-900 text-sm sm:text-base shrink-0 transition">
+              💡 下一步提示
+            </button>
+          </div>
+
+          <!-- 中央容器區（第1~2階：空容器思考；第3階：復刻關卡 1/2 完整真實圖像拖曳舞台，手動完成第1組後解鎖魔法棒） -->
+          <div id="s4-stage-body" class="flex-1 flex items-center justify-center gap-3 min-h-0 overflow-hidden pt-1.5">
+            <!-- JS 動態渲染 -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ==================== 4. 底部 1~10 橫排大數字鍵盤區 ==================== -->
+    <footer id="keypad-zone" class="px-3 sm:px-6 pb-2 pt-1">
+      <div id="keypad-wrapper" class="w-full max-w-6xl h-full mx-auto bg-white rounded-2xl border-2 border-slate-300 px-2.5 py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 transition-all">
+        <!-- JS 生成 1 ~ 10 十顆橫向大觸控按鍵 -->
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 浮動拖曳跟隨層 ==================== -->
+  <div id="drag-proxy" class="hidden fixed pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 scale-125 drop-shadow-xl"></div>
+
+  <!-- ==================== 首次進入三格純圖示引導卡 ==================== -->
+  <div id="intro-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border-4 border-blue-500 text-center animate-pop">
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-6">除法思維探險家</h2>
+      <div class="grid grid-cols-3 gap-3 sm:gap-5 mb-7">
+        <div class="bg-blue-50 rounded-2xl p-4 border-2 border-blue-200 flex flex-col items-center gap-2">
+          <div data-art="box" data-w="56"></div>
+          <div class="font-black text-lg sm:text-xl text-blue-900">1. 拖曳分好</div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-4 border-2 border-emerald-200 flex flex-col items-center gap-2">
+          <div data-art="check" data-w="56"></div>
+          <div class="font-black text-lg sm:text-xl text-emerald-900">2. 點選答案</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-4 border-2 border-amber-200 flex flex-col items-center gap-2">
+          <div data-art="star" data-w="56"></div>
+          <div class="font-black text-lg sm:text-xl text-amber-900">3. 收集貼紙</div>
+        </div>
+      </div>
+      <button onclick="dismissIntroModal()" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-black text-2xl shadow-lg transition">
+        開始遊戲 ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 側邊乘法口訣小幫手抽屜 ==================== -->
+  <div id="mult-drawer-backdrop" onclick="toggleMultDrawer()" class="hidden fixed inset-0 bg-slate-900/30 z-40"></div>
+  <aside id="mult-drawer" class="fixed top-0 right-0 h-full w-80 bg-white shadow-2xl border-l-4 border-blue-500 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-3.5 bg-blue-600 text-white flex items-center justify-between">
+      <span class="font-black text-xl">乘法表（<span id="drawer-div-title">2</span>）</span>
+      <button onclick="toggleMultDrawer()" class="w-10 h-10 rounded-xl bg-blue-800 font-black text-lg">✕</button>
+    </div>
+    <div id="drawer-rows" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+      <!-- JS 動態渲染當前除數乘法系列 -->
+    </div>
+  </aside>
+
+  <!-- ==================== 設定彈窗（含模式切換、關卡直選、回合題數） ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border-2 border-slate-300 space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h3 class="text-2xl font-black text-slate-800">遊戲設定與關卡選擇</h3>
+        <button onclick="closeModal('settings-modal')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-lg">✕</button>
+      </div>
+
+      <!-- 1. 雙模式切換 -->
+      <div>
+        <div class="text-sm font-black text-slate-500 mb-1.5">學習模式（題目範圍）</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="set-mode-teach" onclick="setGameMode('teach')" class="py-3 px-4 rounded-2xl border-2 font-black text-base sm:text-lg transition">
+            教師教學（5×5）
+          </button>
+          <button id="set-mode-challenge" onclick="setGameMode('challenge')" class="py-3 px-4 rounded-2xl border-2 font-black text-base sm:text-lg transition">
+            自我挑戰（10×10）
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 每回合題數（偶數設計以確保關卡 4 題型 1:1 均衡） -->
+      <div>
+        <div class="text-sm font-black text-slate-500 mb-1.5">每回合題數（關卡 4 題型均等分配）</div>
+        <div class="grid grid-cols-4 gap-2">
+          <button id="set-qcount-4" onclick="setQuestionsPerRound(4)" class="py-2.5 rounded-xl border-2 font-black text-base transition">4 題</button>
+          <button id="set-qcount-6" onclick="setQuestionsPerRound(6)" class="py-2.5 rounded-xl border-2 font-black text-base transition">6 題</button>
+          <button id="set-qcount-8" onclick="setQuestionsPerRound(8)" class="py-2.5 rounded-xl border-2 font-black text-base transition">8 題</button>
+          <button id="set-qcount-10" onclick="setQuestionsPerRound(10)" class="py-2.5 rounded-xl border-2 font-black text-base transition">10 題</button>
+        </div>
+      </div>
+
+      <!-- 3. 關卡直接選擇 -->
+      <div>
+        <div class="text-sm font-black text-slate-500 mb-1.5">選擇關卡</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="set-stage-1" onclick="jumpToStage(1)" class="py-2.5 px-3 rounded-2xl border-2 font-black text-base text-left transition">
+            關卡 1｜分裝概念
+          </button>
+          <button id="set-stage-2" onclick="jumpToStage(2)" class="py-2.5 px-3 rounded-2xl border-2 font-black text-base text-left transition">
+            關卡 2｜平分概念
+          </button>
+          <button id="set-stage-3" onclick="jumpToStage(3)" class="py-2.5 px-3 rounded-2xl border-2 font-black text-base text-left transition">
+            關卡 3｜極速解碼
+          </button>
+          <button id="set-stage-4" onclick="jumpToStage(4)" class="py-2.5 px-3 rounded-2xl border-2 font-black text-base text-left transition">
+            關卡 4｜生活任務
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. 音效與語音開關 -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="set-sfx-btn" onclick="toggleSFX()" class="py-2.5 px-4 rounded-2xl border-2 border-slate-300 font-black text-base">
+          🔔 音效：開啟
+        </button>
+        <button id="set-tts-btn" onclick="toggleTTS()" class="py-2.5 px-4 rounded-2xl border-2 border-slate-300 font-black text-base">
+          🔇 語音朗讀：關閉
+        </button>
+      </div>
+
+      <!-- 5. 重置資料 -->
+      <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+        <button onclick="clearLocalData()" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-black text-sm border border-red-200">
+          🗑️ 清除排行榜與貼紙紀錄
+        </button>
+        <button onclick="closeModal('settings-modal')" class="px-6 py-2 rounded-xl bg-slate-800 text-white font-black text-base">
+          完成
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 貼紙收集冊彈窗 ==================== -->
+  <div id="sticker-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-amber-400 space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-2xl font-black text-slate-800">我的獎勵貼紙簿</h3>
+        <button onclick="closeModal('sticker-modal')" class="w-10 h-10 rounded-xl bg-slate-100 font-black text-lg">✕</button>
+      </div>
+      <div id="sticker-grid" class="grid grid-cols-3 gap-3 sm:gap-4">
+        <!-- JS 渲染 6 張獎勵貼紙 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 排行榜彈窗（雙模式分頁） ==================== -->
+  <div id="leaderboard-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border-2 border-emerald-400 space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-2xl font-black text-slate-800">榮譽排行榜（本機紀錄）</h3>
+        <button onclick="closeModal('leaderboard-modal')" class="w-10 h-10 rounded-xl bg-slate-100 font-black text-lg">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
+        <button id="lb-tab-teach" onclick="renderLeaderboard('teach')" class="py-2 rounded-xl font-black text-base bg-white shadow">教師教學 5×5</button>
+        <button id="lb-tab-challenge" onclick="renderLeaderboard('challenge')" class="py-2 rounded-xl font-black text-base text-slate-600">自我挑戰 10×10</button>
+      </div>
+      <div id="lb-list" class="space-y-2 min-h-[200px]">
+        <!-- JS 渲染前 5 名 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 每回合過關結算、多元稱號與排行榜登錄彈窗 ==================== -->
+  <div id="clear-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 text-center space-y-4 animate-pop">
+      <div data-art="star" data-w="72" class="flex justify-center"></div>
+      <h3 class="text-3xl font-black text-slate-800">回合過關！</h3>
+
+      <!-- 不偏重速度的多元正向稱號徽章 -->
+      <div class="inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-900 font-black text-xl">
+        <span id="clear-title-icon" class="inline-flex items-center"></span>
+        <span id="clear-title-name">細心打包王</span>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex justify-around font-black">
+        <div>
+          <div class="text-xs text-slate-500">目前總分</div>
+          <div id="clear-score" class="text-3xl text-amber-600">0</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">最高連擊</div>
+          <div id="clear-combo" class="text-3xl c-blue">0</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="player-name-input" type="text" maxlength="8" placeholder="輸入座號或名字" class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 font-black text-lg text-center focus:border-blue-500 outline-none" />
+        <button onclick="saveScoreRecord()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg whitespace-nowrap">
+          登錄榜單
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="replayCurrentStage()" class="py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 font-black text-lg text-slate-800">
+          再練一次
+        </button>
+        <button onclick="advanceToNextStage()" id="clear-next-btn" class="py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 font-black text-lg text-white">
+          下一關 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===================================================================
+       1. 全域狀態與本地端儲存設定
+       =================================================================== */
+    const STORAGE_KEY = 'div_explorer_ipad_v5';
+
+    const STICKER_DEFS = [
+      { id: 's1', icon: 'box', name: '分裝小高手' },
+      { id: 's2', icon: 'plate', name: '公平小天使' },
+      { id: 's3', icon: 'bolt', name: '閃電計算機' },
+      { id: 's4', icon: 'star', name: '連擊神射手' },
+      { id: 's5', icon: 'target', name: '零提示神射手' },
+      { id: 's6', icon: 'crown', name: '全能探險王' }
+    ];
+
+    const ITEM_THEMES = [
+      { name: '蘋果', key: 'apple' },
+      { name: '餅乾', key: 'cookie' },
+      { name: '鉛筆', key: 'pencil' },
+      { name: '香蕉', key: 'banana' },
+      { name: '橡皮擦', key: 'eraser' }
+    ];
+
+const ART = {
+  "apple": "<svg viewBox=\"0 0 64 64\"><path d=\"M32 22c-9-7-24-5-24 11 0 14 10 26 24 26s24-12 24-26c0-16-15-18-24-11z\" fill=\"#F7B5AE\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M32 22c0-7 3-11 8-12-1 5-3 9-8 12z\" fill=\"#9BD3AE\" stroke=\"#5A4632\" stroke-width=\"2.2\"/><path d=\"M19 34c0 4 2 7 4 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".7\"/></svg>",
+  "cookie": "<svg viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"23\" fill=\"#E9C58E\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><circle cx=\"23\" cy=\"25\" r=\"3.6\" fill=\"#7A5230\"/><circle cx=\"39\" cy=\"22\" r=\"3\" fill=\"#7A5230\"/><circle cx=\"36\" cy=\"38\" r=\"3.8\" fill=\"#7A5230\"/><circle cx=\"24\" cy=\"42\" r=\"2.8\" fill=\"#7A5230\"/><circle cx=\"46\" cy=\"34\" r=\"2.4\" fill=\"#7A5230\"/></svg>",
+  "pencil": "<svg viewBox=\"0 0 64 64\"><g transform=\"rotate(40 32 32)\"><rect x=\"26\" y=\"8\" width=\"12\" height=\"40\" rx=\"2\" fill=\"#F5D27A\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><path d=\"M26 48 L32 58 L38 48 Z\" fill=\"#F2C2A0\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"26\" y=\"4\" width=\"12\" height=\"6\" rx=\"2\" fill=\"#F7B5AE\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></g></svg>",
+  "banana": "<svg viewBox=\"0 0 64 64\"><path d=\"M12 26c4 22 30 30 42 14-16 8-32 0-38-20z\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M12 26c-2-4 0-6 2-5 3 2 3 4 4 6\" fill=\"#9BD3AE\" stroke=\"#5A4632\" stroke-width=\"2.2\"/></svg>",
+  "eraser": "<svg viewBox=\"0 0 64 64\"><g transform=\"rotate(-20 32 32)\"><rect x=\"12\" y=\"20\" width=\"40\" height=\"24\" rx=\"5\" fill=\"#A9D3E8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><rect x=\"12\" y=\"20\" width=\"16\" height=\"24\" rx=\"5\" fill=\"#F7B5AE\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></g></svg>",
+  "box": "<svg viewBox=\"0 0 64 64\"><rect x=\"8\" y=\"22\" width=\"48\" height=\"34\" rx=\"6\" fill=\"#EBCBA0\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><path d=\"M8 22 L16 10 H48 L56 22 Z\" fill=\"#F2D6A8\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"26\" y=\"10\" width=\"12\" height=\"46\" fill=\"#FFF1B8\" opacity=\".9\"/></svg>",
+  "plate": "<svg viewBox=\"0 0 64 64\"><ellipse cx=\"32\" cy=\"46\" rx=\"26\" ry=\"8\" fill=\"#E9E1D0\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><ellipse cx=\"32\" cy=\"36\" rx=\"26\" ry=\"11\" fill=\"#FFFDF8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><ellipse cx=\"32\" cy=\"35\" rx=\"16\" ry=\"6\" fill=\"#E3EEFC\" stroke=\"#8FB6E8\" stroke-width=\"2\"/></svg>",
+  "check": "<svg viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"24\" fill=\"#9BD3AE\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><path d=\"M20 33 L28 41 L44 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "star": "<svg viewBox=\"0 0 64 64\"><polygon points=\"32.0,8.0 38.5,25.1 56.7,26.0 42.5,37.4 47.3,55.0 32.0,45.0 16.7,55.0 21.5,37.4 7.3,26.0 25.5,25.1\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></svg>",
+  "target": "<svg viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"24\" fill=\"#A9D3E8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"32\" r=\"15\" fill=\"#FFFDF8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"32\" r=\"6\" fill=\"#2B7DE9\"/></svg>",
+  "bolt": "<svg viewBox=\"0 0 64 64\"><path d=\"M36 6 L16 36 H30 L26 58 L48 26 H34 Z\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></svg>",
+  "crown": "<svg viewBox=\"0 0 64 64\"><path d=\"M10 46 L14 20 L26 32 L32 16 L38 32 L50 20 L54 46 Z\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"10\" y=\"46\" width=\"44\" height=\"7\" rx=\"2\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></svg>",
+  "shield": "<svg viewBox=\"0 0 64 64\"><path d=\"M32 8 L52 16 V32 C52 46 42 54 32 58 C22 54 12 46 12 32 V16 Z\" fill=\"#A9D3E8\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></svg>",
+  "lock": "<svg viewBox=\"0 0 64 64\"><rect x=\"16\" y=\"28\" width=\"32\" height=\"26\" rx=\"5\" fill=\"#E7DCC8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><path d=\"M22 28 V20 a10 10 0 0 1 20 0 V28\" fill=\"none\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></svg>",
+  "times": "<svg viewBox=\"0 0 64 64\"><path d=\"M18 18 L46 46 M46 18 L18 46\" stroke=\"#2B7DE9\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/></svg>",
+  "trophy": "<svg viewBox=\"0 0 64 64\"><path d=\"M20 10 H44 V26 C44 36 38 42 32 42 C26 42 20 36 20 26 Z\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M20 14 H10 V20 C10 27 15 30 20 30 M44 14 H54 V20 C54 27 49 30 44 30\" fill=\"none\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><rect x=\"28\" y=\"42\" width=\"8\" height=\"8\" fill=\"#F6E08C\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><rect x=\"20\" y=\"50\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#E9C58E\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></svg>",
+  "sliders": "<svg viewBox=\"0 0 64 64\"><g stroke=\"#5A4632\" stroke-width=\"3\" stroke-linecap=\"round\"><line x1=\"10\" y1=\"18\" x2=\"54\" y2=\"18\"/><line x1=\"10\" y1=\"32\" x2=\"54\" y2=\"32\"/><line x1=\"10\" y1=\"46\" x2=\"54\" y2=\"46\"/></g><circle cx=\"22\" cy=\"18\" r=\"6\" fill=\"#F7B5AE\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><circle cx=\"42\" cy=\"32\" r=\"6\" fill=\"#A9D3E8\" stroke=\"#5A4632\" stroke-width=\"2.5\"/><circle cx=\"28\" cy=\"46\" r=\"6\" fill=\"#9BD3AE\" stroke=\"#5A4632\" stroke-width=\"2.5\"/></svg>"
+};
+
+    function art(name, size = 48) {
+      const svg = ART[name] || '';
+      return svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
+    }
+    function initArt() {
+      document.querySelectorAll('[data-art]').forEach(el => {
+        el.innerHTML = art(el.dataset.art, Number(el.dataset.w || 48));
+      });
+    }
+
+    const state = {
+      mode: 'teach',       // 'teach' (5x5, 預設4題) | 'challenge' (10x10, 預設6題)
+      stage: 1,            // 1:分裝, 2:平分, 3:極速解碼, 4:生活任務
+      qIndex: 0,
+      qTotalPerStage: 4,   // 可於設定調整 4 / 6 / 8 / 10 題
+
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      hintsUsedInRound: 0,
+      wrongAttemptsInRound: 0,
+
+      sfxEnabled: true,
+      ttsEnabled: false,
+
+      totalSeconds: 0,
+      questionStartTime: 0,
+      globalTimer: null,
+
+      // 當題數據
+      dividend: 6,
+      divisor: 2,
+      quotient: 3,
+      itemTheme: ITEM_THEMES[0],
+      readyForKeypad: false,
+      questionSolved: false,
+      usedHintThisQ: false,
+
+      // 關卡 1 狀態
+      s1Remain: 0,
+      s1InCurrentBox: 0,
+      s1BoxesDone: 0,
+      s1AutoTimer: null,
+
+      // 關卡 2 狀態
+      s2Remain: 0,
+      s2Plates: [],
+      s2TurnLocked: [],
+      s2RoundsDone: 0,
+      s2AutoTimer: null,
+
+      // 關卡 3 不重複洗牌題庫
+      s3Pool: [],
+      s3WrongCount: 0,
+
+      // 關卡 4 狀態（均衡題型池 + 無時間壓力三階漸進圖像提示）
+      s4TypeDeck: [],         // 50/50 均等洗牌題型陣列
+      s4Type: 'contain',      // 'contain' | 'partitive'
+      s4ToolChosen: false,
+      s4ScaffoldLevel: 0,     // 0:未選工具, 1:空容器+總數線索, 2:逆向乘法算式提示, 3:完整圖像拖曳操作舞台
+      s4Remain: 0,
+      s4InCurrentBox: 0,
+      s4BoxesDone: 0,
+      s4Plates: [],
+      s4TurnLocked: [],
+      s4RoundsDone: 0,
+      s4AutoTimer: null,
+
+      // 首次操作手勢提示
+      ghostDismissed: false,
+
+      // 本機持久化資料
+      saved: {
+        introSeen: false,
+        stickers: [],
+        leaderboard: { teach: [], challenge: [] }
+      }
+    };
+
+    /* ===================================================================
+       2. Web Audio API 溫和音效引擎（無外部音檔依賴）
+       =================================================================== */
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'pack') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.15);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.17);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'gentle') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.linearRampToValueAtTime(220, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {}
+    }
+
+    /* ===================================================================
+       3. 初始化與本機儲存
+       =================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initArt();
+      loadLocalData();
+      buildKeypad();
+      updateSettingsUI();
+      updateStickerBadge();
+
+      if (!state.saved.introSeen) {
+        document.getElementById('intro-modal').classList.remove('hidden');
+      }
+
+      state.globalTimer = setInterval(() => {
+        state.totalSeconds++;
+        const m = String(Math.floor(state.totalSeconds / 60)).padStart(2, '0');
+        const s = String(state.totalSeconds % 60).padStart(2, '0');
+        document.getElementById('hud-timer').textContent = `${m}:${s}`;
+      }, 1000);
+
+      document.addEventListener('pointerdown', () => {
+        if (!state.ghostDismissed) {
+          state.ghostDismissed = true;
+          document.getElementById('s1-ghost-hand').classList.add('hidden');
+          document.getElementById('s2-ghost-hand').classList.add('hidden');
+        }
+      }, { passive: true });
+
+      startStage(1);
+    });
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.saved = {
+            introSeen: !!parsed.introSeen,
+            stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
+            leaderboard: parsed.leaderboard || { teach: [], challenge: [] }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function persistLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.saved));
+      } catch (e) {}
+    }
+
+    function dismissIntroModal() {
+      state.saved.introSeen = true;
+      persistLocalData();
+      document.getElementById('intro-modal').classList.add('hidden');
+    }
+
+    /* ===================================================================
+       4. 底部 1~10 橫向鍵盤建構與呼吸光圈控制
+       =================================================================== */
+    function buildKeypad() {
+      const wrap = document.getElementById('keypad-wrapper');
+      let html = '';
+      for (let n = 1; n <= 10; n++) {
+        html += `
+          <button onclick="handleKeypadPress(${n})"
+            class="flex-1 h-full max-h-[68px] rounded-xl bg-slate-50 hover:bg-emerald-50 active:scale-95 border-2 border-slate-300 font-black text-2xl sm:text-3xl text-slate-800 shadow-sm transition flex items-center justify-center">
+            ${n}
+          </button>
+        `;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function setKeypadReady(isReady) {
+      state.readyForKeypad = isReady;
+      const wrap = document.getElementById('keypad-wrapper');
+      if (isReady) {
+        wrap.classList.add('keypad-ready-glow');
+      } else {
+        wrap.classList.remove('keypad-ready-glow');
+      }
+    }
+
+    /* ===================================================================
+       5. 題目生成引擎（100% 整除無餘數 + 洗牌不重複池 + 關卡 4 題型均衡洗牌池）
+       =================================================================== */
+    function getMaxFactor() {
+      return state.mode === 'teach' ? 5 : 10;
+    }
+
+    function generateExactQuestion(maxDivOverride = null, maxQuotOverride = null) {
+      const maxF = getMaxFactor();
+      const maxDiv = maxDivOverride || maxF;
+      const maxQuot = maxQuotOverride || maxF;
+      const divisor = Math.floor(Math.random() * (maxDiv - 1)) + 2; // 2 ~ maxDiv
+      const quotient = Math.floor(Math.random() * maxQuot) + 1;     // 1 ~ maxQuot
+      return {
+        dividend: divisor * quotient,
+        divisor,
+        quotient
+      };
+    }
+
+    function rebuildStage3Pool() {
+      const maxF = getMaxFactor();
+      const pool = [];
+      for (let d = 2; d <= maxF; d++) {
+        for (let q = 1; q <= maxF; q++) {
+          pool.push({ dividend: d * q, divisor: d, quotient: q });
+        }
+      }
+      // Fisher-Yates 洗牌演算法確保不重複
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      state.s3Pool = pool;
+    }
+
+    /* 關卡 4 均衡洗牌池：確保每回合「分裝」與「平分」數量 50/50 均等 */
+    function rebuildStage4TypeDeck() {
+      const half = Math.floor(state.qTotalPerStage / 2);
+      const deck = [];
+      for (let i = 0; i < half; i++) {
+        deck.push('contain');
+        deck.push('partitive');
+      }
+      if (deck.length < state.qTotalPerStage) {
+        deck.push(Math.random() < 0.5 ? 'contain' : 'partitive');
+      }
+      // Fisher-Yates 洗牌
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      state.s4TypeDeck = deck;
+    }
+
+    /* ===================================================================
+       6. 關卡切換與初始化
+       =================================================================== */
+    function clearAllStageTimers() {
+      clearInterval(state.s1AutoTimer);
+      clearInterval(state.s2AutoTimer);
+      clearInterval(state.s4AutoTimer);
+    }
+
+    function startStage(stageNum) {
+      clearAllStageTimers();
+      state.stage = stageNum;
+      state.qIndex = 0;
+      state.hintsUsedInRound = 0;
+      state.wrongAttemptsInRound = 0;
+
+      if (stageNum === 3) rebuildStage3Pool();
+      if (stageNum === 4) rebuildStage4TypeDeck();
+      updateHUD();
+      loadNextQuestion();
+    }
+
+    function updateHUD() {
+      const modeBadge = document.getElementById('hud-mode-badge');
+      modeBadge.textContent = state.mode === 'teach' ? '教師教學 5×5' : '自我挑戰 10×10';
+
+      const stageNames = {
+        1: '關卡 1｜分裝',
+        2: '關卡 2｜平分',
+        3: '關卡 3｜極速解碼',
+        4: '關卡 4｜生活任務'
+      };
+      document.getElementById('hud-stage-name').textContent = stageNames[state.stage];
+      document.getElementById('hud-stage-progress').textContent = `(${Math.min(state.qIndex + 1, state.qTotalPerStage)}/${state.qTotalPerStage})`;
+
+      document.getElementById('hud-score').textContent = state.score;
+      const comboBadge = document.getElementById('hud-combo-badge');
+      const scoreBox = document.getElementById('hud-score-box');
+      if (state.combo >= 2) {
+        comboBadge.textContent = `${state.combo} Combo!`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+      if (state.combo >= 3) {
+        scoreBox.classList.add('combo-gold-glow');
+      } else {
+        scoreBox.classList.remove('combo-gold-glow');
+      }
+    }
+
+    function loadNextQuestion() {
+      clearAllStageTimers();
+      state.questionSolved = false;
+      state.usedHintThisQ = false;
+      state.questionStartTime = Date.now();
+      setKeypadReady(false);
+
+      // 重置頂部輔助標籤
+      document.getElementById('twin-formula-wrapper').classList.add('hidden');
+      document.getElementById('btn-next-question').classList.add('hidden');
+      document.getElementById('diagnostic-bubble').classList.add('hidden');
+      document.getElementById('hud-mult-btn').classList.remove('helper-highlight');
+
+      // 隱藏所有關卡容器
+      ['view-stage-1', 'view-stage-2', 'view-stage-3', 'view-stage-4'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      // 隨機挑選可愛主題物品
+      state.itemTheme = ITEM_THEMES[Math.floor(Math.random() * ITEM_THEMES.length)];
+
+      // 出題
+      let q;
+      if (state.stage === 1) {
+        const capDiv = state.mode === 'teach' ? 5 : 8;
+        const capQuot = state.mode === 'teach' ? 5 : 10;
+        q = generateExactQuestion(capDiv, capQuot);
+      } else if (state.stage === 2) {
+        const capDiv = state.mode === 'teach' ? 5 : 6;
+        const capQuot = state.mode === 'teach' ? 5 : 8;
+        q = generateExactQuestion(capDiv, capQuot);
+      } else if (state.stage === 3) {
+        if (state.s3Pool.length === 0) rebuildStage3Pool();
+        q = state.s3Pool.pop();
+      } else {
+        // 關卡 4 若需要第 3 階實物操作，確保容器數在合理範圍
+        const capDiv = state.mode === 'teach' ? 5 : 6;
+        const capQuot = state.mode === 'teach' ? 5 : 8;
+        q = generateExactQuestion(capDiv, capQuot);
+      }
+
+      state.dividend = q.dividend;
+      state.divisor = q.divisor;
+      state.quotient = q.quotient;
+
+      document.getElementById('eq-dividend').textContent = q.dividend;
+      document.getElementById('eq-divisor').textContent = q.divisor;
+      document.getElementById('eq-quotient').textContent = '?';
+
+      updateHUD();
+      updateMultDrawer();
+
+      if (state.stage === 1) initStage1();
+      else if (state.stage === 2) initStage2();
+      else if (state.stage === 3) initStage3();
+      else if (state.stage === 4) initStage4();
+    }
+
+    /* ===================================================================
+       7. 可愛高對比主題物品 SVG 產生器
+       =================================================================== */
+    function renderThemeItemSVG(size = 52) {
+      return art(state.itemTheme.key, size);
+    }
+
+    /* ===================================================================
+       8. 5個一排（5-Frame）群組化物品渲染器
+       =================================================================== */
+    function renderFiveFramePool(container, count, itemSize, onItemTrigger) {
+      container.innerHTML = '';
+      if (count <= 0) {
+        container.innerHTML = `<div class="w-full h-full flex items-center justify-center text-4xl">${art('check', 44)}</div>`;
+        return;
+      }
+
+      const numRows = Math.ceil(count / 5);
+      for (let r = 0; r < numRows; r++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'five-frame-row';
+        const itemsInThisRow = Math.min(5, count - r * 5);
+
+        for (let c = 0; c < itemsInThisRow; c++) {
+          const itemEl = document.createElement('div');
+          itemEl.className = 'flex items-center justify-center p-0.5 rounded-lg bg-white border border-red-200 cursor-grab active:cursor-grabbing shadow-2xs';
+          itemEl.innerHTML = renderThemeItemSVG(itemSize);
+          bindInteractiveItem(itemEl, onItemTrigger);
+          rowDiv.appendChild(itemEl);
+        }
+        container.appendChild(rowDiv);
+      }
+    }
+
+    /* ===================================================================
+       9. 拖曳與點擊雙軌互動引擎 (Pointer Events)
+       =================================================================== */
+    function bindInteractiveItem(el, onTriggerAction) {
+      let dragging = false;
+      let startX = 0, startY = 0;
+      const proxy = document.getElementById('drag-proxy');
+
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        startX = e.clientX;
+        startY = e.clientY;
+        dragging = false;
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!el.hasPointerCapture(e.pointerId)) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) > 8) {
+          dragging = true;
+          el.style.opacity = '0.3';
+          proxy.innerHTML = el.innerHTML;
+          proxy.style.left = `${e.clientX}px`;
+          proxy.style.top = `${e.clientY}px`;
+          proxy.classList.remove('hidden');
+        }
+        if (dragging) {
+          proxy.style.left = `${e.clientX}px`;
+          proxy.style.top = `${e.clientY}px`;
+          highlightDropZoneAt(e.clientX, e.clientY);
+        }
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (el.hasPointerCapture(e.pointerId)) {
+          el.releasePointerCapture(e.pointerId);
+        }
+        proxy.classList.add('hidden');
+        el.style.opacity = '1';
+        clearAllDropHighlights();
+
+        if (!dragging) {
+          onTriggerAction(null);
+        } else {
+          const target = getDropZoneAt(e.clientX, e.clientY);
+          if (target) {
+            onTriggerAction(target);
+          } else {
+            playTone('gentle');
+          }
+        }
+      });
+    }
+
+    function getDropZoneAt(x, y) {
+      const zones = document.querySelectorAll('[data-drop-zone]');
+      for (const z of zones) {
+        const r = z.getBoundingClientRect();
+        if (x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16) {
+          return z;
+        }
+      }
+      return null;
+    }
+
+    function highlightDropZoneAt(x, y) {
+      clearAllDropHighlights();
+      const z = getDropZoneAt(x, y);
+      if (z) z.classList.add('drop-target-hover');
+    }
+
+    function clearAllDropHighlights() {
+      document.querySelectorAll('[data-drop-zone]').forEach(z => z.classList.remove('drop-target-hover'));
+    }
+
+    /* ===================================================================
+       10. 共用組件：巨型敞開紙箱 SVG & 無誤導編號之封口紙箱卡片
+       =================================================================== */
+    function createGiantOpenBoxHTML(dropZoneName, capacity, filledCount) {
+      const cols = capacity <= 2 ? capacity : capacity <= 4 ? 2 : capacity <= 6 ? 3 : 4;
+      const rows = Math.ceil(capacity / cols);
+      const boxW = Math.max(200, cols * 54 + 42);
+      const boxH = Math.max(165, rows * 52 + 58);
+
+      let slotsHtml = '';
+      for (let i = 0; i < capacity; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const cellW = (boxW - 40) / cols;
+        const cellH = (boxH - 54) / rows;
+        const cx = 20 + c * cellW + cellW / 2;
+        const cy = 38 + r * cellH + cellH / 2;
+
+        if (i < filledCount) {
+          slotsHtml += `<g transform="translate(${cx - 20}, ${cy - 20})">${renderThemeItemSVG(40)}</g>`;
+        } else {
+          slotsHtml += `
+            <circle cx="${cx}" cy="${cy}" r="19" fill="#FFFDF8" stroke="#2B7DE9" stroke-width="2.5" stroke-dasharray="5 4" opacity=".85"/>
+            <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#2B7DE9">${i + 1}</text>`;
+        }
+      }
+
+      return `
+        <div data-drop-zone="${dropZoneName}">
+          <svg width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}">
+            <rect x="6" y="18" width="${boxW - 12}" height="${boxH - 24}" rx="14" fill="#EBCBA0" stroke="#5A4632" stroke-width="2.5"/>
+            <rect x="16" y="32" width="${boxW - 32}" height="${boxH - 44}" rx="10" fill="#F7E3C2" stroke="#B89672" stroke-width="2"/>
+            <path d="M6 18 L22 6 H${boxW - 22} L${boxW - 6} 18 Z" fill="#F2D6A8" stroke="#5A4632" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="${boxW / 2 - 16}" y="6" width="32" height="12" rx="3" fill="#FFF1B8" opacity=".9"/>
+            ${slotsHtml}
+          </svg>
+        </div>`;
+    }
+
+    /* 封口紙箱卡片：箱身絕不放單獨的箱號數字（避免誤解為裝了 1 個、2 個），改畫封箱膠帶＋左側「第 N 箱」標籤 */
+    function createSealedBoxCardElement(boxOrderNum, itemsPerBox) {
+      const prod = itemsPerBox * boxOrderNum;
+      const card = document.createElement('div');
+      card.className = 'px-2 py-1 rounded-xl bg-amber-50/90 border-2 border-amber-400 flex items-center justify-between gap-1.5 animate-pop shadow-2xs';
+      card.innerHTML = `
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- 純淨封口立體紙箱 SVG（箱身無單獨阿拉伯數字，僅封箱膠帶） -->
+          ${art('box', 36)}
+          <span class="font-black text-xs sm:text-sm c-green whitespace-nowrap">第${boxOrderNum}箱</span>
+        </div>
+        <div class="font-black text-xs sm:text-sm whitespace-nowrap tabular-nums">
+          <span class="c-blue">${itemsPerBox}</span>×<span class="c-green">${boxOrderNum}</span>=<span class="c-red">${prod}</span>
+        </div>
+      `;
+      return card;
+    }
+
+    /* ===================================================================
+       11. 關卡 1：分裝概念（5-Frame + 巨型箱 + 自適應雙欄實體出貨架 + 魔法棒）
+       =================================================================== */
+    function initStage1() {
+      document.getElementById('view-stage-1').classList.remove('hidden');
+      document.getElementById('prompt-row').classList.remove('hidden');
+
+      const txt = `共有 ${state.dividend} 個${state.itemTheme.name}，每 ${state.divisor} 個裝一箱，可裝幾箱？`;
+      document.getElementById('prompt-text').innerHTML =
+        `共有 <span class="c-red">${state.dividend}</span> 個${state.itemTheme.name}，每 <span class="c-blue">${state.divisor}</span> 個裝一箱，可裝 <span class="c-green">?</span> 箱？`;
+      if (state.ttsEnabled) speakText(txt);
+
+      state.s1Remain = state.dividend;
+      state.s1InCurrentBox = 0;
+      state.s1BoxesDone = 0;
+
+      document.getElementById('s1-box-capacity').textContent = state.divisor;
+      document.getElementById('s1-active-box-wrapper').classList.remove('hidden');
+      document.getElementById('s1-all-packed-banner').classList.add('hidden');
+      document.getElementById('s1-magic-btn').classList.add('hidden');
+      document.getElementById('s1-box-counter').textContent = '0 箱';
+
+      const shelf = document.getElementById('s1-shelf-grid');
+      shelf.className = 'flex-1 grid grid-cols-1 gap-1.5 pt-2 content-start overflow-hidden';
+      shelf.innerHTML = '';
+
+      if (!state.ghostDismissed && state.qIndex === 0) {
+        document.getElementById('s1-ghost-hand').classList.remove('hidden');
+      }
+
+      renderStage1Pool();
+      renderStage1GiantBox();
+    }
+
+    function renderStage1Pool() {
+      const pool = document.getElementById('s1-item-pool');
+      document.getElementById('s1-remain-badge').textContent = state.s1Remain;
+      const itemSize = state.dividend > 25 ? 32 : 42;
+      renderFiveFramePool(pool, state.s1Remain, itemSize, () => packOneIntoStage1Box());
+    }
+
+    function renderStage1GiantBox() {
+      const container = document.getElementById('s1-giant-box');
+      container.innerHTML = createGiantOpenBoxHTML('s1-box', state.divisor, state.s1InCurrentBox);
+    }
+
+    function packOneIntoStage1Box(isAuto = false) {
+      if (state.s1Remain <= 0 || state.readyForKeypad) return;
+      playTone('pop');
+      state.s1Remain--;
+      state.s1InCurrentBox++;
+      renderStage1Pool();
+      renderStage1GiantBox();
+
+      if (state.s1InCurrentBox === state.divisor) {
+        const delay = isAuto ? 90 : 280;
+        setTimeout(() => {
+          playTone('pack');
+          state.s1BoxesDone++;
+          state.s1InCurrentBox = 0;
+
+          document.getElementById('s1-box-counter').textContent = `${state.s1BoxesDone} 箱`;
+          const shelf = document.getElementById('s1-shelf-grid');
+          if (state.s1BoxesDone >= 6) {
+            shelf.className = 'flex-1 grid grid-cols-2 gap-1.5 pt-2 content-start overflow-hidden';
+          }
+          shelf.appendChild(createSealedBoxCardElement(state.s1BoxesDone, state.divisor));
+
+          // 裝滿第 1 箱後，若還有剩餘物品則亮起魔法棒一鍵加速按鈕
+          if (state.s1BoxesDone >= 1 && state.s1Remain > 0 && !isAuto) {
+            document.getElementById('s1-magic-btn').classList.remove('hidden');
+          }
+
+          if (state.s1Remain === 0) {
+            clearInterval(state.s1AutoTimer);
+            document.getElementById('s1-magic-btn').classList.add('hidden');
+            document.getElementById('s1-active-box-wrapper').classList.add('hidden');
+            document.getElementById('s1-all-packed-banner').classList.remove('hidden');
+            setKeypadReady(true);
+          } else {
+            renderStage1GiantBox();
+          }
+        }, delay);
+      }
+    }
+
+    function autoCompleteStage1() {
+      document.getElementById('s1-magic-btn').classList.add('hidden');
+      clearInterval(state.s1AutoTimer);
+      state.s1AutoTimer = setInterval(() => {
+        if (state.s1Remain <= 0) {
+          clearInterval(state.s1AutoTimer);
+          return;
+        }
+        packOneIntoStage1Box(true);
+      }, 145);
+    }
+
+    /* ===================================================================
+       12. 關卡 2：平分概念（5-Frame 排列 + 大盤子輪流分配 + 魔法棒）
+       =================================================================== */
+    function initStage2() {
+      document.getElementById('view-stage-2').classList.remove('hidden');
+      document.getElementById('prompt-row').classList.remove('hidden');
+
+      const txt = `共有 ${state.dividend} 個${state.itemTheme.name}，平分給 ${state.divisor} 盤，每盤有幾個？`;
+      document.getElementById('prompt-text').innerHTML =
+        `共有 <span class="c-red">${state.dividend}</span> 個${state.itemTheme.name}，平分給 <span class="c-blue">${state.divisor}</span> 盤，每盤有 <span class="c-green">?</span> 個？`;
+      if (state.ttsEnabled) speakText(txt);
+
+      state.s2Remain = state.dividend;
+      state.s2Plates = new Array(state.divisor).fill(0);
+      state.s2TurnLocked = new Array(state.divisor).fill(false);
+      state.s2RoundsDone = 0;
+
+      document.getElementById('s2-magic-btn').classList.add('hidden');
+
+      if (!state.ghostDismissed && state.qIndex === 0) {
+        document.getElementById('s2-ghost-hand').classList.remove('hidden');
+      }
+
+      renderStage2Pool();
+      renderStage2Plates();
+    }
+
+    function renderStage2Pool() {
+      const pool = document.getElementById('s2-item-pool');
+      document.getElementById('s2-remain-badge').textContent = state.s2Remain;
+      pool.innerHTML = '';
+
+      if (state.s2Remain <= 0) {
+        pool.innerHTML = `<div class="text-4xl">${art('check', 44)}</div>`;
+        return;
+      }
+
+      const numGroups = Math.ceil(state.s2Remain / 5);
+      const itemSize = state.dividend > 20 ? 34 : 44;
+      for (let g = 0; g < numGroups; g++) {
+        const groupBox = document.createElement('div');
+        groupBox.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-2xl bg-red-50/80 border border-red-200';
+        const countInGroup = Math.min(5, state.s2Remain - g * 5);
+
+        for (let i = 0; i < countInGroup; i++) {
+          const btn = document.createElement('div');
+          btn.className = 'p-0.5 rounded-xl bg-white border border-red-200 cursor-grab active:cursor-grabbing';
+          btn.innerHTML = renderThemeItemSVG(itemSize);
+          bindInteractiveItem(btn, (dropZone) => {
+            if (dropZone && dropZone.dataset.plateIdx !== undefined) {
+              placeIntoStage2Plate(Number(dropZone.dataset.plateIdx));
+            } else {
+              const nextIdx = state.s2TurnLocked.findIndex(locked => !locked);
+              if (nextIdx !== -1) placeIntoStage2Plate(nextIdx);
+            }
+          });
+          groupBox.appendChild(btn);
+        }
+        pool.appendChild(groupBox);
+      }
+    }
+
+    function renderStage2Plates() {
+      const arena = document.getElementById('s2-plates-arena');
+      const count = state.divisor;
+      const doneAll = (state.s2Remain === 0);
+
+      const plateW = count <= 3 ? 215 : count === 4 ? 185 : 155;
+      const plateH = count <= 3 ? 180 : count === 4 ? 165 : 150;
+
+      let html = '';
+      for (let p = 0; p < count; p++) {
+        const isLocked = !doneAll && state.s2TurnLocked[p];
+        const isFirstFocus = doneAll && p === 0;
+        const itemsInPlate = state.s2Plates[p];
+
+        let itemsHtml = '';
+        for (let k = 0; k < itemsInPlate; k++) {
+          itemsHtml += `<div class="animate-pop">${renderThemeItemSVG(44)}</div>`;
+        }
+        if (!doneAll && !isLocked) {
+          itemsHtml += `<div class="w-8 h-8 rounded-full border-2 border-dashed border-blue-400 bg-blue-50/70"></div>`;
+        }
+
+        html += `
+          <div data-drop-zone="plate" data-plate-idx="${p}"
+            onclick="placeIntoStage2Plate(${p})"
+            style="width: ${plateW}px; height: ${plateH}px;"
+            class="relative rounded-3xl border-4 ${
+              isFirstFocus
+                ? 'border-emerald-500 bg-emerald-50/60 ring-4 ring-emerald-300'
+                : isLocked
+                  ? 'border-slate-200 bg-slate-100 opacity-55'
+                  : 'border-blue-400 bg-blue-50/30 cursor-pointer'
+            } flex flex-col items-center justify-between p-2 transition-all">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-xs font-black text-slate-500">第 ${p + 1} 盤</span>
+              <span class="px-2 py-0.5 rounded-lg font-black text-sm ${isFirstFocus ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">
+                ${itemsInPlate} 個
+              </span>
+            </div>
+            <div class="flex-1 w-full rounded-full bg-white border-2 border-blue-200 flex flex-wrap items-center justify-center content-center gap-1 p-1.5 shadow-inner">
+              ${itemsHtml}
+            </div>
+          </div>`;
+      }
+      arena.innerHTML = html;
+    }
+
+    function placeIntoStage2Plate(plateIdx, isAuto = false) {
+      if (state.s2Remain <= 0 || state.readyForKeypad) return;
+      if (state.s2TurnLocked[plateIdx]) {
+        playTone('gentle');
+        return;
+      }
+
+      playTone('pop');
+      state.s2Remain--;
+      state.s2Plates[plateIdx]++;
+      state.s2TurnLocked[plateIdx] = true;
+
+      if (state.s2TurnLocked.every(v => v)) {
+        state.s2TurnLocked.fill(false);
+        state.s2RoundsDone++;
+        playTone('pack');
+        // 完成第 1 輪後，若還有剩餘物品則亮起自動發牌魔法棒
+        if (state.s2RoundsDone >= 1 && state.s2Remain > 0 && !isAuto) {
+          document.getElementById('s2-magic-btn').classList.remove('hidden');
+        }
+      }
+
+      renderStage2Pool();
+      renderStage2Plates();
+
+      if (state.s2Remain === 0) {
+        clearInterval(state.s2AutoTimer);
+        document.getElementById('s2-magic-btn').classList.add('hidden');
+        setKeypadReady(true);
+      }
+    }
+
+    function autoCompleteStage2() {
+      document.getElementById('s2-magic-btn').classList.add('hidden');
+      clearInterval(state.s2AutoTimer);
+      state.s2AutoTimer = setInterval(() => {
+        if (state.s2Remain <= 0) {
+          clearInterval(state.s2AutoTimer);
+          return;
+        }
+        const nextIdx = state.s2TurnLocked.findIndex(locked => !locked);
+        if (nextIdx !== -1) placeIntoStage2Plate(nextIdx, true);
+      }, 110);
+    }
+
+    /* ===================================================================
+       13. 關卡 3：極速解碼器（純計算自動化 + 答錯自動降階鷹架，無時間壓力）
+       =================================================================== */
+    function initStage3() {
+      document.getElementById('view-stage-3').classList.remove('hidden');
+      document.getElementById('prompt-row').classList.add('hidden');
+
+      state.s3WrongCount = 0;
+      document.getElementById('s3-scaffold-1').classList.add('hidden');
+      document.getElementById('s3-scaffold-2').classList.add('hidden');
+      document.getElementById('s3-hint-btn').classList.remove('hidden');
+
+      document.getElementById('s3-scaf-div').textContent = state.divisor;
+      document.getElementById('s3-scaf-tot').textContent = state.dividend;
+
+      setKeypadReady(true);
+      if (state.ttsEnabled) speakText(`${state.dividend} 除以 ${state.divisor} 等於多少`);
+    }
+
+    function triggerS3ManualHint() {
+      const s1Hidden = document.getElementById('s3-scaffold-1').classList.contains('hidden');
+      revealStage3Scaffold(s1Hidden ? 1 : 2);
+    }
+
+    function revealStage3Scaffold(level) {
+      if (!state.usedHintThisQ) {
+        state.usedHintThisQ = true;
+        state.hintsUsedInRound++;
+      }
+      if (level >= 1) {
+        document.getElementById('s3-scaffold-1').classList.remove('hidden');
+      }
+      if (level >= 2) {
+        document.getElementById('s3-hint-btn').classList.add('hidden');
+        const vis = document.getElementById('s3-scaf-visual');
+        let html = '';
+        for (let b = 1; b <= state.quotient; b++) {
+          html += `
+            <div class="px-3.5 py-2 rounded-2xl bg-amber-50 border-2 border-amber-400 font-black text-lg text-amber-900 flex items-center gap-1.5">
+              ${art('box', 44)}
+              <span class="c-blue">${state.divisor}</span>
+            </div>`;
+        }
+        vis.innerHTML = html;
+        document.getElementById('s3-scaffold-2').classList.remove('hidden');
+      }
+    }
+
+    /* ===================================================================
+       14. 關卡 4：生活任務大挑戰（均衡題型池 + 靜態選項 + 無時間壓力三階圖像互動）
+       =================================================================== */
+    function initStage4() {
+      document.getElementById('view-stage-4').classList.remove('hidden');
+      document.getElementById('prompt-row').classList.remove('hidden');
+
+      state.s4ToolChosen = false;
+      state.s4ScaffoldLevel = 0;
+
+      // 從 50/50 均等洗牌池抽取題型，確保兩種題型數量均等
+      if (state.s4TypeDeck.length === 0) rebuildStage4TypeDeck();
+      state.s4Type = state.s4TypeDeck.pop();
+
+      document.getElementById('s4-btn-contain-num').textContent = state.divisor;
+      document.getElementById('s4-btn-partitive-num').textContent = state.divisor;
+
+      const item = state.itemTheme.name;
+      if (state.s4Type === 'contain') {
+        document.getElementById('prompt-text').innerHTML =
+          `有 <span class="c-red">${state.dividend}</span> 個${item}，<span class="kw-underline">每 <span class="c-blue">${state.divisor}</span> 個裝一箱</span>，可以裝幾箱？`;
+        if (state.ttsEnabled) speakText(`有 ${state.dividend} 個${item}，每 ${state.divisor} 個裝一箱，可以裝幾箱？`);
+      } else {
+        document.getElementById('prompt-text').innerHTML =
+          `有 <span class="c-red">${state.dividend}</span> 個${item}，<span class="kw-underline">平分給 <span class="c-blue">${state.divisor}</span> 盤</span>，每盤有幾個？`;
+        if (state.ttsEnabled) speakText(`有 ${state.dividend} 個${item}，平分給 ${state.divisor} 盤，每盤有幾個？`);
+      }
+
+      document.getElementById('s4-choice-panel').classList.remove('hidden');
+      document.getElementById('s4-scaffold-arena').classList.add('hidden');
+    }
+
+    function handleS4Choice(chosenType) {
+      if (state.s4ToolChosen) return;
+      const btn = chosenType === 'contain'
+        ? document.getElementById('s4-btn-contain')
+        : document.getElementById('s4-btn-partitive');
+
+      if (chosenType === state.s4Type) {
+        playTone('pack');
+        state.s4ToolChosen = true;
+        document.getElementById('s4-choice-panel').classList.add('hidden');
+        document.getElementById('s4-scaffold-arena').classList.remove('hidden');
+
+        // 第 1 階：空容器 + 總數思考期，先給思考心算機會
+        setS4ScaffoldLevel(1);
+        setKeypadReady(true);
+      } else {
+        playTone('gentle');
+        btn.classList.remove('animate-shake');
+        void btn.offsetWidth;
+        btn.classList.add('animate-shake');
+      }
+    }
+
+    function advanceS4Scaffold() {
+      if (state.s4ScaffoldLevel < 3) {
+        setS4ScaffoldLevel(state.s4ScaffoldLevel + 1);
+      }
+    }
+
+    function setS4ScaffoldLevel(level) {
+      state.s4ScaffoldLevel = level;
+      if (level >= 2 && !state.usedHintThisQ) {
+        state.usedHintThisQ = true;
+        state.hintsUsedInRound++;
+      }
+
+      const clueEl = document.getElementById('s4-clue-text');
+      const hintBtn = document.getElementById('s4-next-hint-btn');
+      const bodyEl = document.getElementById('s4-stage-body');
+      const item = state.itemTheme.name;
+
+      if (level >= 3) {
+        hintBtn.classList.add('hidden');
+      } else {
+        hintBtn.classList.remove('hidden');
+        hintBtn.textContent = level === 1 ? '💡 乘法提示' : '💡 拿出實物分分看';
+      }
+
+      // 第 1 階 & 第 2 階：顯示空白思考容器
+      if (level === 1 || level === 2) {
+        if (level === 1) {
+          clueEl.innerHTML = state.s4Type === 'contain'
+            ? `共有 <span class="c-red">${state.dividend}</span> 個${item}，每箱裝 <span class="c-blue">${state.divisor}</span> 個，想一想可以裝幾箱？`
+            : `共有 <span class="c-red">${state.dividend}</span> 個${item}，平分給 <span class="c-blue">${state.divisor}</span> 盤，想一想每盤有幾個？`;
+        } else {
+          // 第 2 階：展開逆向乘法填空並高亮右上角乘法小幫手按鈕
+          document.getElementById('hud-mult-btn').classList.add('helper-highlight');
+          clueEl.innerHTML = state.s4Type === 'contain'
+            ? `想乘法：<span class="c-blue">${state.divisor}</span> 個 × <span class="c-green">?</span> 箱 = <span class="c-red">${state.dividend}</span> 個`
+            : `想乘法：<span class="c-blue">${state.divisor}</span> 盤 × <span class="c-green">?</span> 個 = <span class="c-red">${state.dividend}</span> 個`;
+        }
+
+        if (state.s4Type === 'contain') {
+          let slots = '';
+          for (let i = 1; i <= state.divisor; i++) {
+            slots += `<div class="w-11 h-11 rounded-full border-2 border-dashed border-blue-500 bg-amber-100/70 flex items-center justify-center font-black c-blue">${i}</div>`;
+          }
+          bodyEl.innerHTML = `
+            <div class="px-8 py-5 rounded-3xl bg-amber-50 border-4 border-amber-400 flex flex-col items-center gap-3">
+              <div class="px-4 py-1 rounded-full bg-blue-600 text-white font-black text-base">每箱裝 ${state.divisor} 個</div>
+              <div class="flex flex-wrap justify-center gap-2.5 max-w-md">${slots}</div>
+            </div>`;
+        } else {
+          let plates = '';
+          for (let p = 1; p <= state.divisor; p++) {
+            plates += `
+              <div class="w-28 h-24 rounded-3xl bg-blue-50 border-3 border-blue-400 flex flex-col items-center justify-center gap-1 p-2">
+                <span class="text-xs font-black text-blue-800">第 ${p} 盤</span>
+                <div class="w-16 h-10 rounded-full bg-white border-2 border-dashed border-blue-300 flex items-center justify-center font-black c-green text-lg">?</div>
+              </div>`;
+          }
+          bodyEl.innerHTML = `<div class="flex flex-wrap justify-center gap-3">${plates}</div>`;
+        }
+        return;
+      }
+
+      // 第 3 階：復刻關卡 1 與關卡 2 完整圖像拖曳操作舞台（需先手動完成第 1 組才解鎖魔法棒）
+      clueEl.innerHTML = `動手把 <span class="c-red">${state.dividend}</span> 個${item}拖進${state.s4Type === 'contain' ? '紙箱' : '盤子'}分分看！`;
+      state.s4Remain = state.dividend;
+      state.s4InCurrentBox = 0;
+      state.s4BoxesDone = 0;
+      state.s4Plates = new Array(state.divisor).fill(0);
+      state.s4TurnLocked = new Array(state.divisor).fill(false);
+      state.s4RoundsDone = 0;
+
+      if (state.s4Type === 'contain') {
+        bodyEl.innerHTML = `
+          <div class="w-full h-full grid grid-cols-12 gap-3">
+            <div id="s4-item-pool" class="col-span-4 bg-red-50/40 rounded-2xl border-2 border-red-200 p-2 flex flex-col gap-1 overflow-y-auto"></div>
+            <div class="col-span-4 bg-white rounded-2xl border-3 border-dashed border-blue-400 p-2 flex flex-col items-center justify-between">
+              <div id="s4-giant-box-wrap" class="flex-1 flex flex-col items-center justify-center">
+                <div class="mb-1 px-3 py-0.5 rounded-full bg-blue-600 text-white font-black text-xs">每箱裝 ${state.divisor} 個</div>
+                <div id="s4-giant-box"></div>
+              </div>
+              <div id="s4-packed-done" class="hidden flex-1 flex flex-col items-center justify-center font-black text-emerald-700 text-lg animate-pop">
+                全部裝箱完成！
+              </div>
+              <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden w-full py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow animate-pop">
+                ⚡ 自動打包剩下物品
+              </button>
+            </div>
+            <div class="col-span-4 bg-slate-50 rounded-2xl border-2 border-slate-300 p-2 flex flex-col overflow-hidden">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-1 mb-1.5 shrink-0">
+                <span class="font-black text-xs text-slate-600">實體出貨架</span>
+                <span id="s4-box-counter" class="font-black text-sm c-green">0 箱</span>
+              </div>
+              <div id="s4-shelf-grid" class="flex-1 grid grid-cols-1 gap-1 content-start overflow-hidden"></div>
+            </div>
+          </div>`;
+        renderStage4Level3Contain();
+      } else {
+        bodyEl.innerHTML = `
+          <div class="w-full h-full flex flex-col gap-2">
+            <div class="h-[34%] bg-red-50/40 rounded-2xl border-2 border-red-200 px-3 py-1.5 flex items-center justify-between gap-2">
+              <div class="flex flex-col items-center shrink-0">
+                <span id="s4-remain-badge" class="px-2.5 py-0.5 rounded-lg bg-white border border-red-200 font-black c-red text-base">${state.s4Remain}</span>
+                <button id="s4-magic-btn" onclick="autoDemoStage4()" class="hidden mt-1 px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-xs shadow animate-pop">
+                  ⚡ 自動發牌
+                </button>
+              </div>
+              <div id="s4-item-pool" class="flex-1 h-full flex flex-wrap items-center justify-center content-center gap-1.5 overflow-y-auto"></div>
+            </div>
+            <div id="s4-plates-arena" class="flex-1 bg-blue-50/30 rounded-2xl border-2 border-blue-200 p-2 flex flex-wrap items-center justify-center gap-2.5 overflow-hidden"></div>
+          </div>`;
+        renderStage4Level3Partitive();
+      }
+    }
+
+    function renderStage4Level3Contain() {
+      const pool = document.getElementById('s4-item-pool');
+      const boxEl = document.getElementById('s4-giant-box');
+      if (!pool || !boxEl) return;
+
+      renderFiveFramePool(pool, state.s4Remain, 30, () => stepStage4Contain(false));
+      boxEl.innerHTML = createGiantOpenBoxHTML('s4-box', state.divisor, state.s4InCurrentBox);
+    }
+
+    function stepStage4Contain(isAuto = false) {
+      if (state.s4Remain <= 0) return;
+      playTone('pop');
+      state.s4Remain--;
+      state.s4InCurrentBox++;
+      renderStage4Level3Contain();
+
+      if (state.s4InCurrentBox === state.divisor) {
+        const delay = isAuto ? 80 : 240;
+        setTimeout(() => {
+          playTone('pack');
+          state.s4BoxesDone++;
+          state.s4InCurrentBox = 0;
+
+          const counter = document.getElementById('s4-box-counter');
+          const shelf = document.getElementById('s4-shelf-grid');
+          if (counter) counter.textContent = `${state.s4BoxesDone} 箱`;
+          if (shelf) {
+            if (state.s4BoxesDone >= 6) {
+              shelf.className = 'flex-1 grid grid-cols-2 gap-1 content-start overflow-hidden';
+            }
+            shelf.appendChild(createSealedBoxCardElement(state.s4BoxesDone, state.divisor));
+          }
+
+          // 必須手動裝滿第 1 箱後，才解鎖魔法棒加速按鈕
+          if (state.s4BoxesDone >= 1 && state.s4Remain > 0 && !isAuto) {
+            const mBtn = document.getElementById('s4-magic-btn');
+            if (mBtn) mBtn.classList.remove('hidden');
+          }
+
+          if (state.s4Remain === 0) {
+            clearInterval(state.s4AutoTimer);
+            const mBtn = document.getElementById('s4-magic-btn');
+            const wrap = document.getElementById('s4-giant-box-wrap');
+            const done = document.getElementById('s4-packed-done');
+            if (mBtn) mBtn.classList.add('hidden');
+            if (wrap) wrap.classList.add('hidden');
+            if (done) done.classList.remove('hidden');
+          } else {
+            renderStage4Level3Contain();
+          }
+        }, delay);
+      }
+    }
+
+    function renderStage4Level3Partitive() {
+      const pool = document.getElementById('s4-item-pool');
+      const arena = document.getElementById('s4-plates-arena');
+      const badge = document.getElementById('s4-remain-badge');
+      if (!pool || !arena) return;
+      if (badge) badge.textContent = state.s4Remain;
+
+      pool.innerHTML = '';
+      if (state.s4Remain <= 0) {
+        pool.innerHTML = `<span class="text-2xl">${art('check', 36)}</span>`;
+      } else {
+        const numGroups = Math.ceil(state.s4Remain / 5);
+        for (let g = 0; g < numGroups; g++) {
+          const groupBox = document.createElement('div');
+          groupBox.className = 'flex items-center gap-1 px-2 py-0.5 rounded-xl bg-white border border-red-200';
+          const countInGroup = Math.min(5, state.s4Remain - g * 5);
+          for (let i = 0; i < countInGroup; i++) {
+            const btn = document.createElement('div');
+            btn.className = 'p-0.5 cursor-grab active:cursor-grabbing';
+            btn.innerHTML = renderThemeItemSVG(28);
+            bindInteractiveItem(btn, (dropZone) => {
+              const idx = (dropZone && dropZone.dataset.plateIdx !== undefined)
+                ? Number(dropZone.dataset.plateIdx)
+                : state.s4TurnLocked.findIndex(v => !v);
+              if (idx !== -1) stepStage4Partitive(idx, false);
+            });
+            groupBox.appendChild(btn);
+          }
+          pool.appendChild(groupBox);
+        }
+      }
+
+      const count = state.divisor;
+      const doneAll = (state.s4Remain === 0);
+      const plateW = count <= 3 ? 175 : count === 4 ? 150 : 130;
+      const plateH = 122;
+
+      let html = '';
+      for (let p = 0; p < count; p++) {
+        const isLocked = !doneAll && state.s4TurnLocked[p];
+        const isFirstFocus = doneAll && p === 0;
+        const itemsInPlate = state.s4Plates[p];
+        let itemsHtml = '';
+        for (let k = 0; k < itemsInPlate; k++) {
+          itemsHtml += `<div class="animate-pop">${renderThemeItemSVG(30)}</div>`;
+        }
+        if (!doneAll && !isLocked) {
+          itemsHtml += `<div class="w-6 h-6 rounded-full border-2 border-dashed border-blue-400 bg-blue-50"></div>`;
+        }
+
+        html += `
+          <div data-drop-zone="s4-plate" data-plate-idx="${p}" onclick="stepStage4Partitive(${p}, false)"
+            style="width: ${plateW}px; height: ${plateH}px;"
+            class="rounded-2xl border-3 ${
+              isFirstFocus ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300' :
+              isLocked ? 'border-slate-200 bg-slate-100 opacity-55' : 'border-blue-400 bg-white cursor-pointer'
+            } flex flex-col items-center justify-between p-1.5">
+            <div class="w-full flex justify-between text-xs font-black">
+              <span class="text-slate-500">第${p + 1}盤</span>
+              <span class="${isFirstFocus ? 'c-green' : 'text-slate-700'}">${itemsInPlate}個</span>
+            </div>
+            <div class="flex-1 w-full rounded-full bg-slate-50 border border-blue-200 flex flex-wrap items-center justify-center content-center gap-0.5 p-1">
+              ${itemsHtml}
+            </div>
+          </div>`;
+      }
+      arena.innerHTML = html;
+    }
+
+    function stepStage4Partitive(pIdx, isAuto = false) {
+      if (state.s4Remain <= 0) return;
+      if (state.s4TurnLocked[pIdx]) {
+        playTone('gentle');
+        return;
+      }
+      playTone('pop');
+      state.s4Remain--;
+      state.s4Plates[pIdx]++;
+      state.s4TurnLocked[pIdx] = true;
+
+      if (state.s4TurnLocked.every(v => v)) {
+        state.s4TurnLocked.fill(false);
+        state.s4RoundsDone++;
+        playTone('pack');
+        // 必須手動完成第 1 輪平分後，才解鎖自動發牌魔法棒
+        if (state.s4RoundsDone >= 1 && state.s4Remain > 0 && !isAuto) {
+          const mBtn = document.getElementById('s4-magic-btn');
+          if (mBtn) mBtn.classList.remove('hidden');
+        }
+      }
+      renderStage4Level3Partitive();
+      if (state.s4Remain === 0) {
+        clearInterval(state.s4AutoTimer);
+        const mBtn = document.getElementById('s4-magic-btn');
+        if (mBtn) mBtn.classList.add('hidden');
+      }
+    }
+
+    function autoDemoStage4() {
+      const btn = document.getElementById('s4-magic-btn');
+      if (btn) btn.classList.add('hidden');
+      clearInterval(state.s4AutoTimer);
+      state.s4AutoTimer = setInterval(() => {
+        if (state.s4Remain <= 0) {
+          clearInterval(state.s4AutoTimer);
+          return;
+        }
+        if (state.s4Type === 'contain') {
+          stepStage4Contain(true);
+        } else {
+          const nextIdx = state.s4TurnLocked.findIndex(v => !v);
+          if (nextIdx !== -1) stepStage4Partitive(nextIdx, true);
+        }
+      }, 115);
+    }
+
+    /* ===================================================================
+       15. 底部鍵盤作答、答錯比大小診斷、速度階層積分與乘除雙生卡展示
+       =================================================================== */
+    function handleKeypadPress(num) {
+      if (!state.readyForKeypad || state.questionSolved) return;
+
+      const eqQuot = document.getElementById('eq-quotient');
+      eqQuot.textContent = num;
+
+      if (num === state.quotient) {
+        clearAllStageTimers();
+        state.questionSolved = true;
+        setKeypadReady(false);
+        playTone('success');
+        document.getElementById('diagnostic-bubble').classList.add('hidden');
+        document.getElementById('hud-mult-btn').classList.remove('helper-highlight');
+
+        // 計算得分（基礎分 + 速度階層 + Combo）
+        const elapsedSec = (Date.now() - state.questionStartTime) / 1000;
+        const basePts = state.usedHintThisQ ? 50 : 100;
+        let speedPts = 0;
+        let speedLabel = '思考';
+        if (elapsedSec <= 5) { speedPts = 50; speedLabel = '極速 +50'; }
+        else if (elapsedSec <= 10) { speedPts = 30; speedLabel = '快速 +30'; }
+        else if (elapsedSec <= 20) { speedPts = 10; speedLabel = '穩健 +10'; }
+
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        const comboPts = state.combo >= 2 ? (state.combo - 1) * 20 : 0;
+
+        const gained = basePts + speedPts + comboPts;
+        state.score += gained;
+        updateHUD();
+        spawnScoreFloat(`+${gained} (${speedLabel})`);
+
+        checkStickerUnlocks();
+
+        // 顯示寬間距乘除雙生算式卡 + 獨立下一題按鈕
+        document.getElementById('twin-a').textContent = state.divisor;
+        document.getElementById('twin-b').textContent = state.quotient;
+        document.getElementById('twin-c').textContent = state.dividend;
+        document.getElementById('twin-formula-wrapper').classList.remove('hidden');
+        document.getElementById('btn-next-question').classList.remove('hidden');
+
+        if (state.ttsEnabled) {
+          speakText(`答對了！${state.dividend} 除以 ${state.divisor} 等於 ${state.quotient}`);
+        }
+      } else {
+        // 答錯：無挫折處理 + 比大小視覺化診斷提示
+        playTone('gentle');
+        state.combo = 0;
+        state.wrongAttemptsInRound++;
+        updateHUD();
+
+        const testProd = state.divisor * num;
+        const diag = document.getElementById('diagnostic-bubble');
+        if (testProd > state.dividend) {
+          diag.innerHTML = `<span class="c-blue">${state.divisor}</span> × <span class="c-green">${num}</span> = ${testProd}，超過 <span class="c-red">${state.dividend}</span> 囉！試試小一點`;
+        } else {
+          diag.innerHTML = `<span class="c-blue">${state.divisor}</span> × <span class="c-green">${num}</span> = ${testProd}，還不夠 <span class="c-red">${state.dividend}</span> 喔！試試大一點`;
+        }
+        diag.classList.remove('hidden');
+
+        const card = document.getElementById('div-formula-card');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+
+        setTimeout(() => {
+          eqQuot.textContent = '?';
+          card.classList.remove('animate-shake');
+        }, 550);
+
+        if (state.stage === 3) {
+          state.s3WrongCount++;
+          revealStage3Scaffold(state.s3WrongCount === 1 ? 1 : 2);
+        } else if (state.stage === 4 && state.s4ToolChosen) {
+          // 關卡 4 答錯自動推進無時間壓力之三階漸進圖像提示
+          advanceS4Scaffold();
+        }
+      }
+    }
+
+    function spawnScoreFloat(label) {
+      const box = document.getElementById('hud-score-box');
+      const rect = box.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'fixed z-50 font-black text-lg text-amber-600 bg-white/95 px-2.5 py-0.5 rounded-xl border border-amber-300 shadow score-float';
+      el.style.left = `${rect.left}px`;
+      el.style.top = `${rect.bottom + 4}px`;
+      el.textContent = label;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    function goNextQuestion() {
+      state.qIndex++;
+      if (state.qIndex >= state.qTotalPerStage) {
+        if (state.stage === 1) unlockSticker('s1');
+        if (state.stage === 2) unlockSticker('s2');
+        if (state.stage === 3) unlockSticker('s3');
+        if (state.stage === 4) unlockSticker('s6');
+
+        const titleBadge = computeRoundTitle();
+        document.getElementById('clear-title-icon').innerHTML = art(titleBadge.icon, 30);
+        document.getElementById('clear-title-name').textContent = titleBadge.name;
+
+        document.getElementById('clear-score').textContent = state.score;
+        document.getElementById('clear-combo').textContent = state.maxCombo;
+        document.getElementById('clear-next-btn').textContent = state.stage < 4 ? '下一關 ➔' : '回到關卡 1 ↻';
+        document.getElementById('clear-modal').classList.remove('hidden');
+      } else {
+        loadNextQuestion();
+      }
+    }
+
+    function computeRoundTitle() {
+      if (state.hintsUsedInRound === 0 && state.wrongAttemptsInRound === 0) {
+        return { icon: 'target', name: '零提示神射手' };
+      }
+      if (state.wrongAttemptsInRound === 0) {
+        return { icon: 'box', name: '細心打包王' };
+      }
+      if (state.combo >= 4) {
+        return { icon: 'bolt', name: '閃電小達人' };
+      }
+      return { icon: 'shield', name: '堅持不懈小勇士' };
+    }
+
+    function replayCurrentStage() {
+      closeModal('clear-modal');
+      startStage(state.stage);
+    }
+
+    function advanceToNextStage() {
+      closeModal('clear-modal');
+      const nextSt = state.stage < 4 ? state.stage + 1 : 1;
+      startStage(nextSt);
+    }
+
+    /* ===================================================================
+       16. 貼紙簿、排行榜、設定面板與乘法口訣抽屜控制
+       =================================================================== */
+    function checkStickerUnlocks() {
+      if (state.combo >= 3) unlockSticker('s4');
+      if (!state.usedHintThisQ && state.stage === 3) unlockSticker('s5');
+    }
+
+    function unlockSticker(id) {
+      if (!state.saved.stickers.includes(id)) {
+        state.saved.stickers.push(id);
+        persistLocalData();
+        updateStickerBadge();
+      }
+    }
+
+    function updateStickerBadge() {
+      document.getElementById('hud-sticker-count').textContent = state.saved.stickers.length;
+    }
+
+    function openStickerModal() {
+      const grid = document.getElementById('sticker-grid');
+      grid.innerHTML = STICKER_DEFS.map(st => {
+        const owned = state.saved.stickers.includes(st.id);
+        return `
+          <div class="rounded-2xl p-4 border-2 ${owned ? 'bg-amber-50 border-amber-400' : 'bg-slate-100 border-slate-200 opacity-45'} flex flex-col items-center gap-2">
+            <div class="w-16 h-16 mx-auto">${owned ? art(st.icon, 64) : art('lock', 56)}</div>
+            <div class="font-black text-base text-slate-800">${st.name}</div>
+          </div>`;
+      }).join('');
+      document.getElementById('sticker-modal').classList.remove('hidden');
+    }
+
+    function saveScoreRecord() {
+      const input = document.getElementById('player-name-input');
+      const name = (input.value || '').trim() || '探險家';
+      const list = state.saved.leaderboard[state.mode];
+      list.push({
+        name,
+        score: state.score,
+        combo: state.maxCombo,
+        date: new Date().toLocaleDateString('zh-TW')
+      });
+      list.sort((a, b) => b.score - a.score);
+      state.saved.leaderboard[state.mode] = list.slice(0, 5);
+      persistLocalData();
+      input.value = '';
+      closeModal('clear-modal');
+      openLeaderboardModal();
+    }
+
+    function openLeaderboardModal() {
+      renderLeaderboard(state.mode);
+      document.getElementById('leaderboard-modal').classList.remove('hidden');
+    }
+
+    function renderLeaderboard(modeTab) {
+      const tTeach = document.getElementById('lb-tab-teach');
+      const tChal = document.getElementById('lb-tab-challenge');
+      if (modeTab === 'teach') {
+        tTeach.className = 'py-2 rounded-xl font-black text-base bg-white shadow text-blue-700';
+        tChal.className = 'py-2 rounded-xl font-black text-base text-slate-600';
+      } else {
+        tChal.className = 'py-2 rounded-xl font-black text-base bg-white shadow text-blue-700';
+        tTeach.className = 'py-2 rounded-xl font-black text-base text-slate-600';
+      }
+
+      const records = state.saved.leaderboard[modeTab] || [];
+      const box = document.getElementById('lb-list');
+      if (records.length === 0) {
+        box.innerHTML = `<div class="text-center py-12 font-bold text-slate-400">尚無紀錄</div>`;
+        return;
+      }
+
+      box.innerHTML = records.map((r, idx) => `
+        <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 font-black">
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full ${idx === 0 ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-700'} flex items-center justify-center text-sm">${idx + 1}</span>
+            <span class="text-lg text-slate-800">${r.name}</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800">${r.combo} Combo</span>
+            <span class="text-xl text-amber-600">${r.score} 分</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openSettingsModal() {
+      updateSettingsUI();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function updateSettingsUI() {
+      const mTeach = document.getElementById('set-mode-teach');
+      const mChal = document.getElementById('set-mode-challenge');
+      if (state.mode === 'teach') {
+        mTeach.className = 'py-3 px-4 rounded-2xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-black text-base sm:text-lg';
+        mChal.className = 'py-3 px-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-black text-base sm:text-lg';
+      } else {
+        mChal.className = 'py-3 px-4 rounded-2xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-black text-base sm:text-lg';
+        mTeach.className = 'py-3 px-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-black text-base sm:text-lg';
+      }
+
+      [4, 6, 8, 10].forEach(cnt => {
+        const qb = document.getElementById(`set-qcount-${cnt}`);
+        if (state.qTotalPerStage === cnt) {
+          qb.className = 'py-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-black text-base';
+        } else {
+          qb.className = 'py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-black text-base';
+        }
+      });
+
+      [1, 2, 3, 4].forEach(st => {
+        const b = document.getElementById(`set-stage-${st}`);
+        if (state.stage === st) {
+          b.className = 'py-2.5 px-3 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-black text-base text-left';
+        } else {
+          b.className = 'py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-black text-base text-left';
+        }
+      });
+
+      document.getElementById('set-sfx-btn').textContent = state.sfxEnabled ? '🔔 音效：開啟' : '🔕 音效：關閉';
+      document.getElementById('set-tts-btn').textContent = state.ttsEnabled ? '🔊 語音朗讀：開啟' : '🔇 語音朗讀：關閉';
+    }
+
+    function setGameMode(newMode) {
+      state.mode = newMode;
+      state.qTotalPerStage = newMode === 'teach' ? 4 : 6;
+      updateSettingsUI();
+      startStage(state.stage);
+    }
+
+    function setQuestionsPerRound(cnt) {
+      state.qTotalPerStage = cnt;
+      updateSettingsUI();
+      startStage(state.stage);
+    }
+
+    function jumpToStage(stageNum) {
+      closeModal('settings-modal');
+      startStage(stageNum);
+    }
+
+    function toggleSFX() {
+      state.sfxEnabled = !state.sfxEnabled;
+      updateSettingsUI();
+    }
+
+    function toggleTTS() {
+      state.ttsEnabled = !state.ttsEnabled;
+      updateSettingsUI();
+      if (!state.ttsEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakPrompt() {
+      const txt = document.getElementById('prompt-text').textContent;
+      speakText(txt);
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    function clearLocalData() {
+      state.saved.stickers = [];
+      state.saved.leaderboard = { teach: [], challenge: [] };
+      persistLocalData();
+      updateStickerBadge();
+      closeModal('settings-modal');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    /* ===================================================================
+       17. 側邊乘法口訣小幫手抽屜
+       =================================================================== */
+    function toggleMultDrawer() {
+      const drawer = document.getElementById('mult-drawer');
+      const bg = document.getElementById('mult-drawer-backdrop');
+      const isClosed = drawer.classList.contains('translate-x-full');
+      if (isClosed) {
+        updateMultDrawer();
+        drawer.classList.remove('translate-x-full');
+        bg.classList.remove('hidden');
+      } else {
+        drawer.classList.add('translate-x-full');
+        bg.classList.add('hidden');
+      }
+    }
+
+    function updateMultDrawer() {
+      const maxF = getMaxFactor();
+      document.getElementById('drawer-div-title').textContent = state.divisor;
+      const rows = document.getElementById('drawer-rows');
+      let html = '';
+      for (let i = 1; i <= maxF; i++) {
+        const prod = state.divisor * i;
+        const match = prod === state.dividend;
+        html += `
+          <div class="px-4 py-2.5 rounded-xl border-2 font-black text-xl flex items-center justify-between ${
+            match ? 'bg-red-50 border-red-500' : 'bg-slate-50 border-slate-200'
+          }">
+            <div>
+              <span class="c-blue">${state.divisor}</span> × <span class="c-green">${i}</span> = <span class="${match ? 'c-red underline' : 'text-slate-800'}">${prod}</span>
+            </div>
+            ${match ? '<span class="text-xs px-2 py-0.5 rounded bg-red-600 text-white">目標</span>' : ''}
+          </div>`;
+      }
+      rows.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
